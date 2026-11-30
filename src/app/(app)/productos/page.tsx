@@ -2,7 +2,7 @@
 
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Download, Edit, Plus, Star, TrendingUp, Upload, PackageMinus, Trash2, Tags } from "lucide-react";
+import { Download, Edit, Plus, Star, TrendingUp, Upload, PackageMinus, Trash2, Tags, Zap } from "lucide-react";
 import { BotonCamara, EscanerCamara } from "@/components/EscanerCamara";
 import { useApp } from "@/context/AppContext";
 import { useQuery } from "@/hooks/useQuery";
@@ -14,13 +14,14 @@ import type { Producto, Proveedor } from "@/lib/types";
 import { Badge, Empty, Field, Loading, Modal, NumInput, PageHeader } from "@/components/ui";
 import { AjusteStockModal } from "@/components/AjusteStockModal";
 import { CenefasModal } from "@/components/CenefasModal";
+import { CargaRapidaModal } from "@/components/CargaRapidaModal";
 import { PreciosModal } from "@/components/PreciosModal";
 import { ALICUOTAS } from "@/lib/arca/calculo";
 
 const norm = (s: string) => (s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 export default function ProductosPage() {
-  const { esAdmin, config } = useApp();
+  const { esAdmin, config, modulo } = useApp();
   const { data: productos, cargando } = useQuery<Producto>(() => supabase.from("productos").select("*").order("nombre"), ["productos"]);
   const { data: proveedores } = useQuery<Proveedor>(() => supabase.from("proveedores").select("*").order("nombre"), ["proveedores"], "", esAdmin);
 
@@ -30,6 +31,7 @@ export default function ProductosPage() {
   const [editando, setEditando] = useState<Producto | null | "nuevo">(null);
   const [ajustando, setAjustando] = useState<Producto | null>(null);
   const [masivo, setMasivo] = useState(false);
+  const [rapida, setRapida] = useState(false);
   const [cenefas, setCenefas] = useState<{ desde?: string; ids?: string[] } | null>(null);
   const [tildados, setTildados] = useState<Set<string>>(new Set());
   const seleccion = useMemo(() => productos.filter((p) => tildados.has(p.id)), [productos, tildados]);
@@ -145,6 +147,9 @@ export default function ProductosPage() {
             <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importar} />
             <button className="btn-ghost" onClick={exportar}>
               <Download size={16} /> Exportar
+            </button>
+            <button className="btn-ghost" onClick={() => setRapida(true)}>
+              <Zap size={16} /> Carga rápida
             </button>
             <button className="btn-primary" onClick={() => setEditando("nuevo")}>
               <Plus size={16} /> Nuevo
@@ -288,6 +293,14 @@ export default function ProductosPage() {
         categorias={categorias}
         proveedores={proveedores}
         productos={productos}
+      />
+      <CargaRapidaModal
+        open={rapida}
+        onClose={() => setRapida(false)}
+        productos={productos}
+        categorias={categorias}
+        proveedores={proveedores}
+        conProveedor={modulo("proveedores")}
       />
       <AjusteStockModal producto={ajustando} onClose={() => setAjustando(null)} />
       <PreciosModal

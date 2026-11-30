@@ -1124,15 +1124,15 @@ begin
       actualizados := actualizados + 1;
     else
       v_stock := coalesce((f->>'stock')::numeric, 0);
-      insert into productos (nombre, codigo, categoria, marca, costo, precio, stock, stock_min, activo, alicuota_iva)
+      insert into productos (nombre, codigo, categoria, marca, costo, precio, stock, stock_min, activo, alicuota_iva, proveedor_id)
       values (f->>'nombre', coalesce(f->>'codigo', ''), coalesce(nullif(f->>'categoria', ''), 'Varios'), coalesce(f->>'marca', ''),
               coalesce((f->>'costo')::numeric, 0), coalesce((f->>'precio')::numeric, 0), v_stock,
               coalesce((f->>'stock_min')::numeric, 0), coalesce((f->>'activo')::boolean, true),
-              coalesce((f->>'alicuota_iva')::numeric, 21))
+              coalesce((f->>'alicuota_iva')::numeric, 21), nullif(f->>'proveedor_id', '')::uuid)
       returning id into v_id;
       if v_stock <> 0 then
         insert into movimientos_stock (producto_id, nombre, tipo, cantidad, stock_anterior, stock_nuevo, motivo, usuario_nombre)
-        values (v_id, f->>'nombre', 'alta', v_stock, 0, v_stock, 'Importación CSV', u.nombre);
+        values (v_id, f->>'nombre', 'alta', v_stock, 0, v_stock, coalesce(nullif(f->>'motivo', ''), 'Importación CSV'), u.nombre);
       end if;
       creados := creados + 1;
     end if;
@@ -1567,3 +1567,31 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- CARGA RÁPIDA: uso mensual de la lectura de fotos con IA
+-- ---------------------------------------------------------------------
+-- Fotos leídas con IA por comercio y por mes (para el límite mensual)
+create table if not exists ia_uso (
+  comercio_id uuid not null references comercios(id) on delete cascade,
+  mes         text not null,              -- 'AAAA-MM'
+  cantidad    int  not null default 0,
+  primary key (comercio_id, mes)
+);
+alter table ia_uso enable row level security;   -- sin políticas: sólo el servidor (service_role) la usa
+
+-- Suma una foto al mes del comercio. Devuelve la cantidad usada, o -1 si ya llegó al límite.
+create or replace function ia_sumar_uso(p_comercio uuid, p_mes text, p_limite int) returns int
+language plpgsql security definer set search_path = public as $$
+declare v int;
+begin
+  insert into ia_uso (comercio_id, mes, cantidad) values (p_comercio, p_mes, 0)
+  on conflict (comercio_id, mes) do nothing;
+  update ia_uso set cantidad = cantidad + 1
+   where comercio_id = p_comercio and mes = p_mes and cantidad < p_limite
+  returning cantidad into v;
+  return coalesce(v, -1);
+end $$;
+revoke all on function ia_sumar_uso(uuid, text, int) from public, anon, authenticated;
+grant execute on function ia_sumar_uso(uuid, text, int) to service_role;
+
