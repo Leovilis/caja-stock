@@ -134,39 +134,42 @@ export default function ProductosPage() {
     <div>
       <PageHeader title="Productos" subtitle={`${productos.filter((p) => p.activo).length} activos${esAdmin ? ` · Stock valorizado: ${money(valorizado.costo)} al costo / ${money(valorizado.venta)} a precio de venta` : ""}`}>
         {esAdmin && (
-          <>
-            <button className="btn-ghost" onClick={() => setMasivo(true)}>
-              <TrendingUp size={16} /> Actualizar precios{tildados.size > 0 && ` (${tildados.size})`}
-            </button>
-            <button className="btn-ghost" onClick={() => setCenefas(tildados.size ? { ids: [...tildados] } : {})}>
-              <Tags size={16} /> Cenefas
-            </button>
-            <button className="btn-ghost" onClick={() => fileRef.current?.click()}>
-              <Upload size={16} /> Importar
-            </button>
-            <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importar} />
-            <button className="btn-ghost" onClick={exportar}>
-              <Download size={16} /> Exportar
-            </button>
-            <button className="btn-ghost" onClick={() => setRapida(true)}>
-              <Zap size={16} /> Carga rápida
-            </button>
-            <button className="btn-primary" onClick={() => setEditando("nuevo")}>
+          // en el celular: grilla pareja de 2 columnas, con Nuevo y Carga rápida arriba; en la PC, una fila con Nuevo al final
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:px-3 sm:[&>button]:px-4 [&_svg]:shrink-0">
+            <button className="btn-primary sm:order-last" onClick={() => setEditando("nuevo")}>
               <Plus size={16} /> Nuevo
             </button>
-          </>
+            <button className="btn-ghost sm:order-5" onClick={() => setRapida(true)}>
+              <Zap size={16} /> Carga rápida
+            </button>
+            <button className="btn-ghost sm:order-1" onClick={() => setMasivo(true)}>
+              <TrendingUp size={16} />
+              <span className="sm:hidden">Precios{tildados.size > 0 && ` (${tildados.size})`}</span>
+              <span className="hidden sm:inline">Actualizar precios{tildados.size > 0 && ` (${tildados.size})`}</span>
+            </button>
+            <button className="btn-ghost sm:order-2" onClick={() => setCenefas(tildados.size ? { ids: [...tildados] } : {})}>
+              <Tags size={16} /> Cenefas
+            </button>
+            <button className="btn-ghost sm:order-3" onClick={() => fileRef.current?.click()}>
+              <Upload size={16} /> Importar
+            </button>
+            <button className="btn-ghost sm:order-4" onClick={exportar}>
+              <Download size={16} /> Exportar
+            </button>
+            <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importar} />
+          </div>
         )}
       </PageHeader>
 
       <div className="card mb-4 flex flex-wrap gap-2 p-3">
-        <input className="input max-w-xs flex-1" placeholder="Buscar por nombre, código o marca…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="input w-auto" value={cat} onChange={(e) => setCat(e.target.value)}>
+        <input className="input w-full sm:w-auto sm:max-w-xs sm:flex-1" placeholder="Buscar por nombre, código o marca…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="input flex-1 sm:w-auto sm:flex-none" value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="">Todas las categorías</option>
           {categorias.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
-        <select className="input w-auto" value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)}>
+        <select className="input flex-1 sm:w-auto sm:flex-none" value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)}>
           <option value="activos">Activos</option>
           <option value="bajo">Stock bajo</option>
           <option value="sin">Sin stock</option>
