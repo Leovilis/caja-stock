@@ -124,10 +124,19 @@ export function CargaRapidaModal({
   const [codigo, setCodigo] = useState("");
   const [camara, setCamara] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [conFoto, setConFoto] = useState(false); // la lectura con IA sólo aparece si el servidor tiene la clave
   const fotoRef = useRef<HTMLInputElement>(null);
   const fotoPara = useRef<string | null>(null); // fila a la que va la próxima foto (null = producto nuevo)
   const filasRef = useRef(filas);
   filasRef.current = filas;
+
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/productos/identificar", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => setConFoto(!!j.foto))
+      .catch(() => setConFoto(false));
+  }, [open]);
 
   // Borrador: si se cierra o se recarga la página, no se pierde lo escaneado
   useEffect(() => {
@@ -173,7 +182,7 @@ export function CargaRapidaModal({
     llamar<{ producto: Sugerencia | null }>("/api/productos/identificar", { body: { codigo: c } })
       .then(({ producto: s }) => {
         if (s) cambiar(id, { nombre: s.nombre, marca: s.marca, categoria: adivinarCategoria(s.nombre, s.categoria, categorias), estado: "listo", fuente: "base", msg: "" });
-        else cambiar(id, { estado: "falta", msg: "No está en la base: sacale una foto o escribí el nombre" });
+        else cambiar(id, { estado: "falta", msg: conFoto ? "No está en la base: sacale una foto o escribí el nombre" : "No está en la base: escribí el nombre" });
       })
       .catch((e) => cambiar(id, { estado: "falta", msg: (e as Error).message }));
     return { ok: true, texto: `✓ ${c} agregado` };
@@ -261,8 +270,15 @@ export function CargaRapidaModal({
     <Modal open={open} onClose={onClose} title="Carga rápida de productos" size="xl">
       <div className="space-y-4">
         <p className="text-sm text-slate-600">
-          Escaneá los productos nuevos con el lector o la cámara: el nombre y la marca se completan solos. Si alguno no aparece, sacale una{" "}
-          <b>foto al frente del envase</b> y la IA lo lee. Al final poné costo, precio y stock, y guardá todo junto.
+          Escaneá los productos nuevos con el lector o la cámara: el nombre y la marca se completan solos.{" "}
+          {conFoto ? (
+            <>
+              Si alguno no aparece, sacale una <b>foto al frente del envase</b> y la IA lo lee.
+            </>
+          ) : (
+            "Si alguno no aparece, escribí el nombre."
+          )}{" "}
+          Al final poné costo, precio y stock, y guardá todo junto.
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -281,9 +297,11 @@ export function CargaRapidaModal({
             autoFocus
           />
           <BotonCamara onClick={() => setCamara(true)} texto="Escanear" />
-          <button type="button" className="btn-primary" onClick={() => pedirFoto(null)}>
-            <Sparkles size={16} /> Foto del envase
-          </button>
+          {conFoto && (
+            <button type="button" className="btn-primary" onClick={() => pedirFoto(null)}>
+              <Sparkles size={16} /> Foto del envase
+            </button>
+          )}
           <input ref={fotoRef} type="file" accept="image/*" capture="environment" hidden onChange={fotoElegida} />
         </div>
 
@@ -369,9 +387,11 @@ export function CargaRapidaModal({
                     <NumInput value={f.stock} onChange={(n) => cambiar(f.id, { stock: n })} />
                   </label>
                   <div className="col-span-2 flex items-end justify-end gap-2 sm:col-span-4">
-                    <button type="button" className="btn-ghost btn-sm" onClick={() => pedirFoto(f.id)} disabled={f.estado === "leyendo"} title="Leer el producto con una foto">
-                      <Camera size={14} /> {f.fuente === "foto" ? "Otra foto" : "Foto"}
-                    </button>
+                    {conFoto && (
+                      <button type="button" className="btn-ghost btn-sm" onClick={() => pedirFoto(f.id)} disabled={f.estado === "leyendo"} title="Leer el producto con una foto">
+                        <Camera size={14} /> {f.fuente === "foto" ? "Otra foto" : "Foto"}
+                      </button>
+                    )}
                     <button type="button" className="btn-ghost btn-sm text-rose-600" onClick={() => setFilas((fs) => fs.filter((x) => x.id !== f.id))} title="Quitar de la lista">
                       <Trash2 size={14} />
                     </button>

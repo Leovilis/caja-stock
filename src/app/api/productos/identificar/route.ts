@@ -134,6 +134,11 @@ Reglas:
   };
 }
 
+/** GET → si la lectura por foto está activada (hay clave de la IA en el servidor) */
+export async function GET() {
+  return Response.json({ foto: !!process.env.ANTHROPIC_API_KEY });
+}
+
 /**
  * POST { codigo?, imagen?, categorias? }
  *  - sólo codigo → busca en la base pública (gratis)
@@ -148,6 +153,7 @@ export async function POST(req: Request) {
     const categorias: string[] = Array.isArray(body.categorias) ? body.categorias.slice(0, 80).map((c: unknown) => limpiar(c, 40)).filter(Boolean) : [];
 
     if (body.imagen) {
+      if (!process.env.ANTHROPIC_API_KEY) throw new ErrorIA("La lectura por foto no está activada", 503);
       const { data: com } = await admin().from("comercios").select("plan").eq("id", perfil.comercio_id).maybeSingle();
       const usadas = await contarUso(perfil.comercio_id, com?.plan ?? "basico");
       const s = await identificarFoto(String(body.imagen), categorias, codigo);
