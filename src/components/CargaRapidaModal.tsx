@@ -307,7 +307,7 @@ export function CargaRapidaModal({
               </select>
             </label>
           )}
-          <p className="flex-1 text-xs text-slate-500">Al poner el costo, el precio se calcula con el margen y se redondea a $10. Lo podés cambiar a mano.</p>
+          <p className="w-full text-xs text-slate-500 sm:w-auto sm:flex-1">Al poner el costo, el precio se calcula con el margen y se redondea a $10. Lo podés cambiar a mano.</p>
         </div>
 
         {filas.length === 0 ? (
