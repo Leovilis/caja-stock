@@ -157,6 +157,8 @@ export const registrarCompra = (c: NuevaCompra) => rpc<string>("registrar_compra
 export const datosFacturaCompra = (id: string, tipo: TipoFacturaCompra, numero: string, iva: number) =>
   rpc<void>("datos_factura_compra", { p_compra: id, p_tipo: tipo, p_numero: numero, p_iva: iva });
 
+export const vencimientoCompra = (id: string, vence: string | null) => rpc<void>("vencimiento_compra", { p_compra: id, p_vence: vence });
+
 /* PAGOS A PROVEEDORES ------------------------------------------------ */
 export const registrarPagoProveedor = (p: {
   proveedor_id: string;

@@ -7,7 +7,7 @@ import { BotonCamara, EscanerCamara, variantesCodigo } from "@/components/Escane
 import { useApp } from "@/context/AppContext";
 import { useQuery } from "@/hooks/useQuery";
 import { supabase } from "@/lib/supabase";
-import { datosFacturaCompra, registrarCompra } from "@/lib/db";
+import { crearProducto, datosFacturaCompra, registrarCompra } from "@/lib/db";
 import { descargarCSV } from "@/lib/csv";
 import { compraConFactura, filtrarCompras, ivaContenido, TIPOS_FACTURA_COMPRA, etiquetaFiltro } from "@/lib/fiscal";
 import { FiltroFacturaSelector, useFiltroFactura } from "@/components/FiltroFactura";
@@ -192,8 +192,21 @@ export default function ComprasPage() {
 }
 
 function NuevaCompraModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { caja } = useApp();
+  const { caja, config } = useApp();
   const { data: productos } = useQuery<Producto>(() => supabase.from("productos").select("*").eq("activo", true), ["productos"], "", open);
+  // producto que todavía no existe: se crea desde la compra y queda en Productos con el stock comprado
+  const [alta, setAlta] = useState<{ nombre: string; codigo: string; categoria: string; costo: number; margen: number; precio: number } | null>(null);
+  const [creando, setCreando] = useState(false);
+  const categorias = useMemo(
+    () => [...new Set([...config.categorias_producto, ...productos.map((p) => p.categoria).filter(Boolean)])].sort(),
+    [config.categorias_producto, productos]
+  );
+  const pareceCodigo = (t: string) => /^[0-9A-Za-z-]{6,}$/.test(t) && /\d/.test(t) && !/\s/.test(t);
+  const abrirAlta = (texto: string) => {
+    const t = texto.trim();
+    setAlta({ nombre: pareceCodigo(t) ? "" : t, codigo: pareceCodigo(t) ? t : "", categoria: "", costo: 0, margen: 40, precio: 0 });
+    setQ("");
+  };
   const { data: proveedores } = useQuery<Proveedor>(() => supabase.from("proveedores").select("*").order("nombre"), ["proveedores"], "", open);
   const [provId, setProvId] = useState("");
   const [comprobante, setComprobante] = useState("");
@@ -241,6 +254,41 @@ function NuevaCompraModal({ open, onClose }: { open: boolean; onClose: () => voi
   const total = round2(items.reduce((a, i) => a + i.subtotal, 0));
   const ivaFinal = facTipo === "A" ? (ivaManual ? facIva : ivaContenido(total)) : 0;
   const puedeCaja = !!caja && medio === "efectivo";
+
+  async function crearYAgregar() {
+    if (!alta) return;
+    const nombre = alta.nombre.trim();
+    const codigo = alta.codigo.trim();
+    if (!nombre) return toast.error("Poné el nombre del producto");
+    if (codigo) {
+      const dup = productos.find((p) => variantesCodigo(codigo).includes(p.codigo));
+      if (dup) return toast.error(`El código ya es de "${dup.nombre}"`);
+    }
+    setCreando(true);
+    try {
+      const id = await crearProducto({
+        nombre,
+        codigo,
+        categoria: alta.categoria || "Varios",
+        marca: "",
+        costo: alta.costo,
+        precio: alta.precio,
+        stock: 0, // el stock lo suma la compra al registrarla
+        stock_min: 0,
+        proveedor_id: provId || null,
+        activo: true,
+        favorito: false,
+        alicuota_iva: 21,
+      });
+      setItems((it) => [...it, { producto_id: id, nombre, cantidad: 1, costo: alta.costo, subtotal: alta.costo }]);
+      toast.success(`"${nombre}" creado en Productos`);
+      setAlta(null);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setCreando(false);
+    }
+  }
 
   async function guardar() {
     const prov = proveedores.find((p) => p.id === provId);
@@ -324,7 +372,11 @@ function NuevaCompraModal({ open, onClose }: { open: boolean; onClose: () => voi
           titulo="Escaneá la mercadería que entró"
           onCodigo={(c) => {
             const p = productos.find((x) => variantesCodigo(c).includes(x.codigo));
-            if (!p) return { ok: false, texto: `No hay ningún producto con el código ${c}` };
+            if (!p) {
+              abrirAlta(c);
+              setCamara(false);
+              return { ok: false, texto: `Código nuevo ${c}: completá el producto` };
+            }
             agregar(p);
             return { ok: true, texto: `✓ ${p.nombre}` };
           }}
@@ -339,10 +391,11 @@ function NuevaCompraModal({ open, onClose }: { open: boolean; onClose: () => voi
             if (e.key === "Enter") {
               e.preventDefault();
               if (res[0]) agregar(res[0]);
+              else if (q.trim()) abrirAlta(q);
             }
           }}
         />
-        {res.length > 0 && (
+        {q.trim() && (
           <div className="card absolute left-0 top-full z-10 mt-1 w-full overflow-hidden">
             {res.map((p) => (
               <button key={p.id} className="flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-slate-50" onClick={() => agregar(p)}>
@@ -352,9 +405,59 @@ function NuevaCompraModal({ open, onClose }: { open: boolean; onClose: () => voi
                 </span>
               </button>
             ))}
+            {!productos.some((p) => variantesCodigo(q.trim()).includes(p.codigo)) && (
+              <button className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-brand-700 hover:bg-brand-50" onClick={() => abrirAlta(q)}>
+                <Plus size={14} /> Crear producto nuevo «{q.trim()}»
+              </button>
+            )}
           </div>
         )}
       </div>
+
+      {alta && (
+        <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50/50 p-3">
+          <div className="mb-2 text-sm font-semibold">Producto nuevo (queda cargado en Productos)</div>
+          <div className="grid gap-2 sm:grid-cols-6">
+            <Field label="Nombre" className="sm:col-span-3">
+              <input className="input" value={alta.nombre} autoFocus onChange={(e) => setAlta({ ...alta, nombre: e.target.value })} placeholder="Ej: Gaseosa lima 2,25L" />
+            </Field>
+            <Field label="Código" className="sm:col-span-3">
+              <input className="input font-mono" value={alta.codigo} onChange={(e) => setAlta({ ...alta, codigo: e.target.value })} placeholder="Escanealo o dejalo vacío" />
+            </Field>
+            <Field label="Categoría" className="sm:col-span-2">
+              <input className="input" list="cats-compra" placeholder="Varios" value={alta.categoria} onChange={(e) => setAlta({ ...alta, categoria: e.target.value })} />
+              <datalist id="cats-compra">
+                {categorias.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </Field>
+            <Field label="Costo">
+              <NumInput
+                value={alta.costo}
+                onChange={(n) => setAlta({ ...alta, costo: n, precio: n > 0 ? Math.ceil((n * (1 + alta.margen / 100)) / 10) * 10 : alta.precio })}
+              />
+            </Field>
+            <Field label="Margen %">
+              <NumInput
+                value={alta.margen}
+                onChange={(n) => setAlta({ ...alta, margen: n, precio: alta.costo > 0 ? Math.ceil((alta.costo * (1 + n / 100)) / 10) * 10 : alta.precio })}
+              />
+            </Field>
+            <Field label="Precio venta" className="sm:col-span-2">
+              <NumInput value={alta.precio} onChange={(n) => setAlta({ ...alta, precio: n })} />
+            </Field>
+          </div>
+          <div className="mt-2 flex justify-end gap-2">
+            <button className="btn-ghost btn-sm" onClick={() => setAlta(null)}>
+              Cancelar
+            </button>
+            <button className="btn-primary btn-sm" disabled={creando} onClick={crearYAgregar}>
+              <Plus size={14} /> Crear y agregar a la compra
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="mt-3 max-h-72 overflow-y-auto">
         {items.length === 0 ? (

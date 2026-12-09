@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { AlertTriangle, ShoppingCart, TrendingUp, Wallet, CalendarClock } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useVencimientos } from "@/hooks/useVencimientos";
+import { AVISO_PAGOS_DIAS, textoVence, useDeudasProveedores } from "@/hooks/useDeudasProveedores";
 import { diasParaVencer } from "@/lib/types";
 import { useQuery } from "@/hooks/useQuery";
 import { supabase } from "@/lib/supabase";
@@ -18,7 +19,7 @@ import { PageHeader, Stat, Empty } from "@/components/ui";
 const tickMoney = (v: number) => (v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${v}`);
 
 export default function Dashboard() {
-  const { caja, perfil } = useApp();
+  const { caja, perfil, modulo } = useApp();
   const hoy = inicioDia();
   const hace14 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 13);
   const mes = inicioMes();
@@ -51,6 +52,8 @@ export default function Dashboard() {
   const resultadoMes = r.mes.ganancia - gastosMes;
   const bajos = productos.filter((p) => p.stock <= p.stock_min);
   const venc = useVencimientos();
+  const deudas = useDeudasProveedores(modulo("compras"));
+  const deudasAlerta = [...deudas.vencidas, ...deudas.porVencer];
   const vencAlertas = [...venc.vencidos, ...venc.porVencer];
   const variacion = r.ayer.total > 0 ? ((r.hoy.total - r.ayer.total) / r.ayer.total) * 100 : null;
   const top = [...r.hoy.productos].sort((a, b) => b.cantidad - a.cantidad).slice(0, 8);
@@ -159,6 +162,27 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {deudasAlerta.length > 0 && (
+        <div className={`card mt-6 p-4 ${deudas.vencidas.length ? "border-rose-200 bg-rose-50" : "border-amber-200 bg-amber-50"}`}>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className={`flex items-center gap-2 font-semibold ${deudas.vencidas.length ? "text-rose-800" : "text-amber-800"}`}>
+              <CalendarClock size={18} /> Pagos a proveedores: {deudas.vencidas.length > 0 && `${deudas.vencidas.length} vencidos (${money(deudas.montoVencido)}) · `}
+              {deudas.porVencer.length} vencen en {AVISO_PAGOS_DIAS} días ({money(deudas.montoPorVencer)})
+            </h3>
+            <Link href="/pagos" className={`whitespace-nowrap text-sm underline ${deudas.vencidas.length ? "text-rose-800" : "text-amber-800"}`}>
+              Ver y pagar
+            </Link>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {deudasAlerta.slice(0, 12).map((c) => (
+              <span key={c.id} className={`badge ${textoVence(c.vence)!.tono === "red" ? "bg-rose-200 text-rose-800" : "bg-white text-amber-800"}`}>
+                {c.proveedor_nombre} · {money(Number(c.total) - Number(c.pagado || 0))} · {textoVence(c.vence)!.texto}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {vencAlertas.length > 0 && (
         <div className="card mt-6 border-rose-200 bg-rose-50 p-4">

@@ -3,14 +3,15 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { Ban, Download, Plus } from "lucide-react";
+import { Ban, CalendarClock, Download, Pencil, Plus } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useQuery } from "@/hooks/useQuery";
 import { supabase, errMsg } from "@/lib/supabase";
-import { anularPagoProveedor, registrarPagoProveedor } from "@/lib/db";
+import { anularPagoProveedor, registrarPagoProveedor, vencimientoCompra } from "@/lib/db";
+import { AVISO_PAGOS_DIAS, textoVence } from "@/hooks/useDeudasProveedores";
 import { descargarCSV } from "@/lib/csv";
 import { fecha, fechaHora, inicioMes, money, round2 } from "@/lib/format";
-import { pendienteCompra, saldosProveedores, type Compra, type PagoProveedor, type Proveedor } from "@/lib/types";
+import { diasParaVencer, pendienteCompra, saldosProveedores, type Compra, type PagoProveedor, type Proveedor } from "@/lib/types";
 import { Badge, Empty, Field, Modal, NumInput, PageHeader, Stat } from "@/components/ui";
 
 const MEDIOS = [
@@ -52,6 +53,30 @@ function PagosProveedores() {
   const vencido = round2(saldos.reduce((a, s) => a + s.vencido, 0));
   const ini = inicioMes().getTime();
   const pagadoMes = round2(pagos.filter((p) => !p.anulado && new Date(p.fecha).getTime() >= ini).reduce((a, p) => a + Number(p.total), 0));
+  // cada factura (compra a cuenta corriente) que todavía debe algo, la más urgente primero
+  const pendientes = useMemo(
+    () =>
+      comprasCC
+        .filter((c) => pendienteCompra(c) > 0)
+        .sort((a, b) => (a.vence ?? "9999").localeCompare(b.vence ?? "9999") || a.fecha.localeCompare(b.fecha)),
+    [comprasCC]
+  );
+  const hoy = hoyISO();
+  const vencidas = pendientes.filter((c) => c.vence && diasParaVencer(c.vence) < 0);
+  const porVencer = pendientes.filter((c) => c.vence && diasParaVencer(c.vence) >= 0 && diasParaVencer(c.vence) <= AVISO_PAGOS_DIAS);
+  const suma = (l: Compra[]) => round2(l.reduce((a, c) => a + pendienteCompra(c), 0));
+  const [editVto, setEditVto] = useState<string | null>(null); // compra a la que se le está cambiando el vencimiento
+
+  async function guardarVto(c: Compra, vence: string | null) {
+    setEditVto(null);
+    if ((c.vence ?? null) === vence) return;
+    try {
+      await vencimientoCompra(c.id, vence);
+      toast.success(vence ? `Vence el ${dmy(vence)}` : "Vencimiento quitado");
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
   const lista = pagos.filter((p) => (!fProv || p.proveedor_id === fProv) && (!fMedio || p.medio === fMedio));
 
   async function anular(p: PagoProveedor) {
@@ -94,6 +119,30 @@ function PagosProveedores() {
           <Plus size={16} /> Nuevo pago
         </button>
       </PageHeader>
+
+      {(vencidas.length > 0 || porVencer.length > 0) && (
+        <div className={`card mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 p-4 ${vencidas.length ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+          <CalendarClock size={20} className="shrink-0" />
+          <div className="flex-1 text-sm">
+            {vencidas.length > 0 && (
+              <div>
+                <b>
+                  {vencidas.length} factura{vencidas.length > 1 ? "s" : ""} vencida{vencidas.length > 1 ? "s" : ""}
+                </b>{" "}
+                por {money(suma(vencidas))}
+              </div>
+            )}
+            {porVencer.length > 0 && (
+              <div>
+                <b>
+                  {porVencer.length} factura{porVencer.length > 1 ? "s" : ""} vence{porVencer.length > 1 ? "n" : ""} en los próximos {AVISO_PAGOS_DIAS} días
+                </b>{" "}
+                por {money(suma(porVencer))}: {porVencer.map((c) => `${c.proveedor_nombre} (${textoVence(c.vence)!.texto})`).join(", ")}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Stat label="Le debés a proveedores" value={money(deudaTotal)} tone="amber" hint={`${conDeuda.filter((s) => s.saldo > 0).length} proveedores`} />
@@ -143,6 +192,92 @@ function PagosProveedores() {
                     <button className="btn-primary btn-sm" onClick={() => setNuevo(s.proveedor_id)}>
                       Pagar
                     </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="card mb-6 overflow-x-auto">
+        <div className="p-4">
+          <h3 className="font-semibold">
+            Facturas a pagar <span className="text-sm font-normal text-slate-500">({pendientes.length})</span>
+          </h3>
+          <p className="text-xs text-slate-500">Cada compra a cuenta corriente que todavía debe algo, la que vence primero arriba. Tocá el vencimiento para ponerlo o cambiarlo: te avisamos {AVISO_PAGOS_DIAS} días antes.</p>
+        </div>
+        {pendientes.length === 0 ? (
+          <Empty>No hay facturas pendientes</Empty>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Proveedor</th>
+                <th>Comprobante</th>
+                <th className="text-right">Total</th>
+                <th className="text-right">Pagado</th>
+                <th className="text-right">Debe</th>
+                <th>Vence</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {pendientes.map((c) => (
+                <tr key={c.id} className={c.vence && diasParaVencer(c.vence) < 0 ? "bg-rose-50/60" : c.vence && diasParaVencer(c.vence) <= AVISO_PAGOS_DIAS ? "bg-amber-50/60" : ""}>
+                  <td className="whitespace-nowrap text-sm">{fecha(c.fecha)}</td>
+                  <td className="font-medium">{c.proveedor_nombre}</td>
+                  <td className="text-sm text-slate-600">{c.comprobante || "—"}</td>
+                  <td className="text-right tabular-nums">{money(c.total)}</td>
+                  <td className="text-right tabular-nums text-emerald-700">{Number(c.pagado) > 0 ? money(c.pagado) : "—"}</td>
+                  <td className="text-right font-semibold tabular-nums text-amber-700">{money(pendienteCompra(c))}</td>
+                  <td className="whitespace-nowrap text-sm">
+                    {editVto === c.id ? (
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="date"
+                          className="input w-40 py-1"
+                          autoFocus
+                          defaultValue={c.vence ?? ""}
+                          onKeyDown={(e) => e.key === "Escape" && setEditVto(null)}
+                          onBlur={(e) => guardarVto(c, e.target.value || null)}
+                        />
+                        {c.vence && (
+                          <button className="text-xs text-slate-500 underline" onMouseDown={(e) => e.preventDefault()} onClick={() => guardarVto(c, null)}>
+                            quitar
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <button className="group flex items-center gap-1.5 text-left" onClick={() => setEditVto(c.id)} title="Poner o cambiar el vencimiento">
+                        {c.vence ? (
+                          <span>
+                            {dmy(c.vence)}
+                            {(() => {
+                              const v = textoVence(c.vence)!;
+                              return (
+                                <span className={`ml-1.5 badge ${v.tono === "red" ? "bg-rose-100 text-rose-700" : v.tono === "amber" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+                                  {v.texto}
+                                </span>
+                              );
+                            })()}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">sin vencimiento</span>
+                        )}
+                        <Pencil size={12} className="text-slate-400 group-hover:text-brand-600" />
+                      </button>
+                    )}
+                  </td>
+                  <td className="text-right">
+                    {c.proveedor_id ? (
+                      <button className="btn-ghost btn-sm" onClick={() => setNuevo(c.proveedor_id)}>
+                        Pagar
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-400">proveedor borrado</span>
+                    )}
                   </td>
                 </tr>
               ))}
