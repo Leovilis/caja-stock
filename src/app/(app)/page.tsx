@@ -97,12 +97,12 @@ export default function Dashboard() {
           <div className="h-64">
             <ResponsiveContainer>
               <BarChart data={r.serie}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#D9E1EC" />
                 <XAxis dataKey="label" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis fontSize={11} tickFormatter={tickMoney} tickLine={false} axisLine={false} width={48} />
                 <Tooltip formatter={(v: number) => money(v)} />
-                <Bar dataKey="total" name="Ventas" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="ganancia" name="Ganancia" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="total" name="Ventas" fill="#245159" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="ganancia" name="Ganancia" fill="#F2B632" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -137,7 +137,7 @@ export default function Dashboard() {
                 <XAxis dataKey="h" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis fontSize={11} tickFormatter={tickMoney} tickLine={false} axisLine={false} width={48} />
                 <Tooltip formatter={(v: number) => money(v)} />
-                <Bar dataKey="v" name="Ventas" fill="#6366f1" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="v" name="Ventas" fill="#2B5C86" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

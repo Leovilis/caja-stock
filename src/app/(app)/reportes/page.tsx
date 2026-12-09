@@ -14,7 +14,7 @@ import { Empty, Loading, PageHeader, Stat } from "@/components/ui";
 import { FiltroFacturaSelector, useFiltroFactura } from "@/components/FiltroFactura";
 import { etiquetaFiltro, filtrarCompras, filtrarVentas, ventaConFactura } from "@/lib/fiscal";
 
-const COLORES = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16"];
+const COLORES = ["#245159", "#F2B632", "#2F8F5B", "#C4462F", "#2B5C86", "#8FB3AE", "#B07A2A", "#6E5C8F"];
 const tickMoney = (v: number) => (v >= 1000000 ? `$${(v / 1000000).toFixed(1)}M` : v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${v}`);
 
 type Orden = "cantidad" | "total" | "ganancia";
@@ -148,13 +148,13 @@ export default function ReportesPage() {
               <div className="h-72">
                 <ResponsiveContainer>
                   <LineChart data={serie}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#D9E1EC" vertical={false} />
                     <XAxis dataKey="label" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis fontSize={11} tickFormatter={tickMoney} tickLine={false} axisLine={false} width={52} />
                     <Tooltip formatter={(v: number) => money(v)} />
                     <Legend />
-                    <Line type="monotone" dataKey="total" name="Ventas" stroke="#2563eb" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="ganancia" name="Ganancia" stroke="#10b981" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="total" name="Ventas" stroke="#245159" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="ganancia" name="Ganancia" stroke="#D99A12" strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -188,7 +188,7 @@ export default function ReportesPage() {
                     <XAxis dataKey="d" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis fontSize={11} tickFormatter={tickMoney} tickLine={false} axisLine={false} width={48} />
                     <Tooltip formatter={(v: number) => money(v)} />
-                    <Bar dataKey="v" name="Ventas" fill="#8b5cf6" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="v" name="Ventas" fill="#245159" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -201,7 +201,7 @@ export default function ReportesPage() {
                     <XAxis dataKey="h" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis fontSize={11} tickFormatter={tickMoney} tickLine={false} axisLine={false} width={48} />
                     <Tooltip formatter={(v: number) => money(v)} />
-                    <Bar dataKey="v" name="Ventas" fill="#06b6d4" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="v" name="Ventas" fill="#F2B632" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

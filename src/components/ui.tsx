@@ -7,8 +7,8 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.015em] text-slate-900">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
       </div>
       {children && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{children}</div>}
     </div>
@@ -32,16 +32,16 @@ export function Stat({
     default: "text-slate-900",
     green: "text-emerald-600",
     red: "text-rose-600",
-    blue: "text-brand-600",
+    blue: "text-info-600",
     amber: "text-amber-600",
   };
   return (
     <div className="card p-4">
-      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <div className="flex items-center justify-between text-[13px] font-medium text-slate-500">
         {label}
         {icon && <span className="text-slate-400">{icon}</span>}
       </div>
-      <div className={`mt-1 text-2xl font-bold tabular-nums ${tones[tone]}`}>{value}</div>
+      <div className={`mt-1.5 text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums ${tones[tone]}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
     </div>
   );
@@ -69,8 +69,8 @@ export function Modal({
   if (!open) return null;
   const w = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" }[size];
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 pt-[6vh]" onMouseDown={onClose}>
-      <div className={`card w-full ${w} p-0`} onMouseDown={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/55 p-4 pt-[6vh] backdrop-blur-[2px]" onMouseDown={onClose}>
+      <div className={`card w-full ${w} p-0 shadow-pop`} onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Cerrar">

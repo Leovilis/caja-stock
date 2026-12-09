@@ -85,14 +85,17 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 to-brand-700 p-4">
-      <div className="card w-full max-w-sm p-7">
+    <div
+      className="flex min-h-screen items-center justify-center bg-noche-950 p-4"
+      style={{ backgroundImage: "radial-gradient(900px 520px at 12% -8%, rgba(242,182,50,.16), transparent 62%), radial-gradient(700px 480px at 100% 110%, rgba(36,81,89,.6), transparent 60%)" }}
+    >
+      <div className="card w-full max-w-sm p-7 shadow-pop">
         <div className="mb-6 flex flex-col items-center gap-2">
-          <div className="rounded-xl bg-brand-600 p-3 text-white">
+          <div className="rounded-xl bg-brand-500 p-3 text-slate-900">
             <Store size={28} />
           </div>
           <div className="text-center">
-            <h1 className="text-2xl font-extrabold tracking-tight">Mostrador</h1>
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-slate-900">Mostrador</h1>
             <div className="text-xs text-slate-500">caja y stock para tu negocio</div>
           </div>
           <p className="text-sm text-slate-500">

@@ -34,22 +34,22 @@ import { useVencimientos } from "@/hooks/useVencimientos";
 import { useDeudasProveedores } from "@/hooks/useDeudasProveedores";
 import type { Modulo } from "@/lib/types";
 
-const NAV: { href: string; label: string; icon: typeof Store; modulo?: Modulo; admin?: boolean; superadmin?: boolean }[] = [
-  { href: "/", label: "Inicio", icon: LayoutDashboard, modulo: "inicio", admin: true },
-  { href: "/pos", label: "Punto de venta", icon: ShoppingCart, modulo: "pos" },
-  { href: "/caja", label: "Caja", icon: Wallet, modulo: "caja" },
-  { href: "/ventas", label: "Ventas", icon: Receipt, modulo: "ventas" },
-  { href: "/productos", label: "Productos", icon: Package, modulo: "productos" },
-  { href: "/stock", label: "Stock", icon: Boxes, modulo: "stock", admin: true },
-  { href: "/compras", label: "Compras", icon: PackagePlus, modulo: "compras", admin: true },
-  { href: "/proveedores", label: "Proveedores", icon: Truck, modulo: "proveedores", admin: true },
-  { href: "/pagos", label: "Pagos a proveedores", icon: Banknote, modulo: "compras", admin: true },
-  { href: "/gastos", label: "Gastos", icon: ClipboardList, modulo: "gastos", admin: true },
-  { href: "/reportes", label: "Reportes", icon: BarChart3, modulo: "reportes", admin: true },
-  { href: "/libro", label: "Libro consolidado", icon: BookOpenCheck, modulo: "libro", admin: true },
-  { href: "/usuarios", label: "Usuarios", icon: Users, modulo: "usuarios", admin: true },
-  { href: "/configuracion", label: "Configuración", icon: Settings, modulo: "configuracion", admin: true },
-  { href: "/clientes", label: "Clientes", icon: Building2, superadmin: true },
+const NAV: { href: string; label: string; icon: typeof Store; modulo?: Modulo; admin?: boolean; superadmin?: boolean; grupo: string }[] = [
+  { grupo: "Atender", href: "/", label: "Inicio", icon: LayoutDashboard, modulo: "inicio", admin: true },
+  { grupo: "Atender", href: "/pos", label: "Punto de venta", icon: ShoppingCart, modulo: "pos" },
+  { grupo: "Atender", href: "/caja", label: "Caja", icon: Wallet, modulo: "caja" },
+  { grupo: "Atender", href: "/ventas", label: "Ventas", icon: Receipt, modulo: "ventas" },
+  { grupo: "Mercadería", href: "/productos", label: "Productos", icon: Package, modulo: "productos" },
+  { grupo: "Mercadería", href: "/stock", label: "Stock", icon: Boxes, modulo: "stock", admin: true },
+  { grupo: "Mercadería", href: "/compras", label: "Compras", icon: PackagePlus, modulo: "compras", admin: true },
+  { grupo: "Mercadería", href: "/proveedores", label: "Proveedores", icon: Truck, modulo: "proveedores", admin: true },
+  { grupo: "Mercadería", href: "/pagos", label: "Pagos a proveedores", icon: Banknote, modulo: "compras", admin: true },
+  { grupo: "Números", href: "/gastos", label: "Gastos", icon: ClipboardList, modulo: "gastos", admin: true },
+  { grupo: "Números", href: "/reportes", label: "Reportes", icon: BarChart3, modulo: "reportes", admin: true },
+  { grupo: "Números", href: "/libro", label: "Libro consolidado", icon: BookOpenCheck, modulo: "libro", admin: true },
+  { grupo: "Ajustes", href: "/usuarios", label: "Usuarios", icon: Users, modulo: "usuarios", admin: true },
+  { grupo: "Ajustes", href: "/configuracion", label: "Configuración", icon: Settings, modulo: "configuracion", admin: true },
+  { grupo: "Administración", href: "/clientes", label: "Clientes", icon: Building2, superadmin: true },
 ];
 
 /** Rutas que sólo puede ver un administrador */
@@ -151,70 +151,97 @@ export function AppShell({ children }: { children: ReactNode }) {
   ) : null;
   const esPOS = path === "/pos";
 
+  // menú agrupado: el encabezado de cada grupo sólo aparece si tiene alguna sección visible
+  const grupos = items.reduce<{ grupo: string; items: typeof items }[]>((acc, it) => {
+    const g = acc.find((x) => x.grupo === it.grupo);
+    if (g) g.items.push(it);
+    else acc.push({ grupo: it.grupo, items: [it] });
+    return acc;
+  }, []);
+
   const sidebar = (
-    <nav className="flex h-full flex-col bg-slate-900 text-slate-300">
-      <div className="flex items-center gap-2 px-5 py-5">
-        <div className="rounded-lg bg-brand-600 p-2 text-white">
-          <Store size={20} />
+    <nav className="flex h-full flex-col bg-noche-950 text-slate-300">
+      <div className="flex items-center gap-3 px-5 pb-4 pt-5">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-500 text-slate-900 shadow-[inset_0_-2px_0_rgba(122,83,0,.35)]">
+          <Store size={19} />
         </div>
         <div className="min-w-0">
-          <div className="truncate font-bold text-white">{modoAdmin ? "Mostrador" : config.nombre}</div>
+          <div className="truncate text-[15px] font-semibold leading-tight text-white">{modoAdmin ? "Mostrador" : config.nombre}</div>
           <div className="text-xs text-slate-400">{modoAdmin ? "Administración general" : `Mostrador${esBasico ? " · Plan básico" : ""}`}</div>
         </div>
       </div>
       {!modoAdmin && (
-        <div className="mx-4 mb-3 rounded-lg bg-slate-800 px-3 py-2 text-xs">
-          Caja:{" "}
-          {caja ? (
-            <span className="font-semibold text-emerald-400">ABIERTA</span>
-          ) : (
-            <span className="font-semibold text-rose-400">CERRADA</span>
-          )}
+        <Link
+          href="/caja"
+          className={`mx-4 mb-2 flex items-center gap-2 rounded-lg border px-3 py-2 text-[13px] transition ${
+            caja ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/15" : "border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/15"
+          }`}
+        >
+          <span className={`h-2 w-2 shrink-0 rounded-full ${caja ? "bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,.22)]" : "bg-rose-400"}`} />
+          <span className="font-medium">{caja ? "Caja abierta" : "Caja cerrada"}</span>
           {diasRestantes !== null && (
-            <div className={`mt-1 ${diasRestantes < 0 ? "text-rose-400" : "text-slate-400"}`}>
-              {diasRestantes < 0 ? "Licencia vencida" : `${esPrueba ? "Prueba" : "Licencia"} hasta el ${fechaCorta(licencia.vence!)}`}
-            </div>
+            <span className={`ml-auto text-[11px] ${diasRestantes < 0 ? "text-rose-300" : "text-slate-400"}`}>
+              {diasRestantes < 0 ? "Licencia vencida" : `${esPrueba ? "Prueba" : "Hasta"} ${fechaCorta(licencia.vence!).slice(0, 5)}`}
+            </span>
           )}
-        </div>
+        </Link>
       )}
-      <div className="flex-1 space-y-0.5 overflow-y-auto px-3">
-        {items.map(({ href, label, icon: Icon }) => {
-          const activo = href === "/" ? path === "/" : path.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
-                activo ? "bg-brand-600 text-white" : "hover:bg-slate-800 hover:text-white"
-              }`}
-            >
-              <Icon size={18} />
-              {label}
-              {href === "/pagos" && alertasPagos > 0 && (
-                <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white" title="Facturas de proveedores vencidas o por vencer">
-                  {alertasPagos}
-                </span>
-              )}
-              {href === "/stock" && alertasVenc > 0 && (
-                <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-[10px] font-semibold text-white" title="Vencimientos para revisar">
-                  {alertasVenc}
-                </span>
-              )}
-            </Link>
-          );
-        })}
+      <div className="flex-1 overflow-y-auto px-3 pb-3">
+        {grupos.map(({ grupo, items: its }) => (
+          <div key={grupo} className="mt-3">
+            <div className="px-3 pb-1 text-[11px] font-medium text-slate-500">{grupo}</div>
+            <div className="space-y-px">
+              {its.map(({ href, label, icon: Icon }) => {
+                const activo = href === "/" ? path === "/" : path.startsWith(href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={activo ? "page" : undefined}
+                    className={`relative flex items-center gap-3 rounded-lg px-3 py-[7px] text-sm transition ${
+                      activo ? "bg-white/[.07] font-medium text-white" : "text-slate-300 hover:bg-white/[.04] hover:text-white"
+                    }`}
+                  >
+                    {activo && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-brand-300" />}
+                    <Icon size={17} className={activo ? "text-brand-300" : "text-slate-400"} />
+                    {label}
+                    {href === "/pagos" && alertasPagos > 0 && (
+                      <span className="ml-auto rounded-full bg-amber-400 px-1.5 text-[10px] font-semibold text-noche-950" title="Facturas de proveedores vencidas o por vencer">
+                        {alertasPagos}
+                      </span>
+                    )}
+                    {href === "/stock" && alertasVenc > 0 && (
+                      <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-[10px] font-semibold text-white" title="Vencimientos para revisar">
+                        {alertasVenc}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
-      <div className="border-t border-slate-800 p-4">
-        <div className="truncate text-sm font-medium text-white">{modoAdmin ? user.email : perfil!.nombre}</div>
-        <div className="text-xs capitalize text-slate-400">{modoAdmin ? "Administrador general" : perfil!.rol}</div>
-        {(esAdmin || modoAdmin) && (
-          <button onClick={() => setMiClave(true)} className="mt-3 flex items-center gap-2 text-xs text-slate-400 hover:text-white">
-            <KeyRound size={14} /> Cambiar mi contraseña
+      <div className="border-t border-white/[.08] p-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-noche-700 text-xs font-semibold text-white">
+            {(modoAdmin ? user.email ?? "A" : perfil!.nombre).slice(0, 1).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-medium text-white">{modoAdmin ? user.email : perfil!.nombre}</div>
+            <div className="text-xs capitalize text-slate-400">{modoAdmin ? "Administrador general" : perfil!.rol}</div>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-col gap-1.5">
+          {(esAdmin || modoAdmin) && (
+            <button onClick={() => setMiClave(true)} className="flex items-center gap-2 text-xs text-slate-400 hover:text-white">
+              <KeyRound size={14} /> Cambiar mi contraseña
+            </button>
+          )}
+          <button onClick={salir} className="flex items-center gap-2 text-xs text-slate-400 hover:text-white">
+            <LogOut size={14} /> Cerrar sesión
           </button>
-        )}
-        <button onClick={salir} className="mt-2 flex items-center gap-2 text-xs text-slate-400 hover:text-white">
-          <LogOut size={14} /> Cerrar sesión
-        </button>
+        </div>
       </div>
     </nav>
   );
@@ -224,7 +251,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 left-0 hidden w-60 lg:block">{sidebar}</aside>
       {abierto && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setAbierto(false)} />
+          <div className="absolute inset-0 bg-slate-950/60" onClick={() => setAbierto(false)} />
           <aside className="absolute inset-y-0 left-0 w-64">{sidebar}</aside>
           <button className="absolute right-4 top-4 text-white" onClick={() => setAbierto(false)}>
             <X />
@@ -232,7 +259,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center gap-3 bg-noche-950 px-4 py-3 text-white lg:hidden">
           <button onClick={() => setAbierto(true)} aria-label="Menú">
             <Menu />
           </button>

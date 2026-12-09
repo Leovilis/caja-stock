@@ -43,7 +43,7 @@ export function FiltroFacturaSelector({ value, onChange }: { value: FiltroFactur
                 ? "bg-emerald-600 text-white"
                 : o.id === "sin"
                   ? "bg-slate-700 text-white"
-                  : "bg-brand-600 text-white"
+                  : "bg-noche-900 text-white"
               : "text-slate-600 hover:bg-slate-100"
           }`}
         >
