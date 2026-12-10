@@ -1,0 +1,68 @@
+GUIONES DE LOS REELS DE MOSTRADOR — para generar en ElevenLabs
+================================================================
+
+Cómo generarlos
+- En ElevenLabs → Text to Speech, elegí tu voz y el modelo "Eleven Multilingual v2".
+- Generá CADA FRASE POR SEPARADO (una por renglón) y descargá el MP3.
+- Guardá cada archivo con el nombre que figura entre corchetes, por ejemplo 1-caja-0.mp3.
+- Dejalos todos en la carpeta "Claude outputs/voces" de tu proyecto caja-stock.
+- Entre paréntesis está el tiempo aproximado que ocupa cada frase en el video. Si una sale
+  un poco más larga o más corta no pasa nada: la ajusto al montar.
+
+
+REEL 1 · CAJA
+[1-caja-0]  ¿Cerrás el día y la caja no te cierra?  (2 s)
+[1-caja-1]  Con Mostrador, cada venta queda registrada: escaneás, cobrás, y el stock se descuenta solo.  (5 s)
+[1-caja-2]  Si te pagan con QR de Mercado Pago, la venta se registra sola cuando se aprueba el pago. Nada de capturas de pantalla.  (7 s)
+[1-caja-3]  Y a la noche contás los billetes: el sistema te dice al instante si sobra o si falta plata.  (5 s)
+[1-caja-4]  Mostrador. Caja y stock para tu negocio. Pedí tu demo.  (3 s)
+
+REEL 2 · GANANCIA
+[2-ganancia-0]  ¿Vendés un montón, pero no sabés cuánto ganás?  (2,5 s)
+[2-ganancia-1]  Mostrador calcula tu ganancia real: lo que vendiste, menos lo que te costó la mercadería, menos los gastos del negocio.  (6,5 s)
+[2-ganancia-2]  ¿Te aumentó el proveedor? Actualizás todos los precios en un toque, con redondeo.  (4,5 s)
+[2-ganancia-3]  Y te imprime las etiquetas nuevas para la góndola.  (2,5 s)
+[2-ganancia-4]  Mostrador. Caja y stock para tu negocio. Pedí tu demo.  (3 s)
+
+REEL 3 · STOCK
+[3-stock-0]  ¿Encontrás mercadería vencida, o te quedás sin lo que más se vende?  (3,5 s)
+[3-stock-1]  Mostrador te avisa antes de que algo se venza, y te arma la lista de lo que tenés que reponer, por proveedor.  (6 s)
+[3-stock-2]  ¿Productos nuevos? Escaneás el código con la cámara del celular, y el nombre se completa solo.  (5 s)
+[3-stock-3]  Mostrador. Caja y stock para tu negocio. Pedí tu demo.  (3 s)
+
+REEL 4 · FACTURA ELECTRÓNICA
+[4-factura-0]  ¿Te piden factura y tenés que entrar a la página de ARCA?  (3 s)
+[4-factura-1]  Con Mostrador facturás desde la misma venta: elegís el cliente, y tocás emitir.  (4,5 s)
+[4-factura-2]  ARCA la autoriza en segundos, y la factura sale por la impresora, con su código QR.  (5 s)
+[4-factura-3]  Y tenés todo separado, con factura y sin factura, listo para tu contador.  (4 s)
+[4-factura-4]  Mostrador. Caja y stock para tu negocio. Pedí tu demo.  (3 s)
+
+REEL 5 · PROVEEDORES (plan Completo)
+[5-proveedores-0]  ¿Te olvidás cuánto le debés a cada proveedor?  (2,5 s)
+[5-proveedores-1]  Cargás la compra a cuenta corriente, con su factura, y la fecha de vencimiento.  (4 s)
+[5-proveedores-2]  Mostrador te muestra cada factura que debés, y te avisa siete días antes de que venza.  (5 s)
+[5-proveedores-3]  Pagás con un toque, en efectivo o por transferencia, y la deuda se descuenta sola.  (4,5 s)
+[5-proveedores-4]  Mostrador, plan Completo. Pedí tu demo.  (2,5 s)
+
+REEL 6 · COMPRAS (plan Completo)
+[6-compras-0]  ¿Llega el pedido y tenés que cargar todo a mano?  (2,5 s)
+[6-compras-1]  Escaneás la mercadería que entró, y el stock se suma solo.  (3 s)
+[6-compras-2]  Si el proveedor aumentó, se actualiza el costo, y tu precio de venta mantiene el margen.  (4,5 s)
+[6-compras-3]  ¿Un producto nuevo? Lo creás ahí mismo, sin salir de la compra.  (3,5 s)
+[6-compras-4]  Mostrador, plan Completo. Pedí tu demo.  (2,5 s)
+
+REEL 7 · GASTOS (plan Completo)
+[7-gastos-0]  ¿Sabés cuánto te queda después de pagar el alquiler, la luz y los sueldos?  (4 s)
+[7-gastos-1]  Anotás cada gasto del negocio. Y si lo pagaste con la plata de la caja, se descuenta solo.  (5 s)
+[7-gastos-2]  Mostrador te muestra en qué se va la plata, por categoría.  (3,5 s)
+[7-gastos-3]  Y tu resultado neto de verdad: ventas, menos costo, menos gastos.  (4 s)
+[7-gastos-4]  Mostrador, plan Completo. Pedí tu demo.  (2,5 s)
+
+REEL 8 · INICIO (plan Completo)
+[8-inicio-0]  ¿Querés saber cómo va tu negocio, sin hacer cuentas?  (3 s)
+[8-inicio-1]  Al abrir Mostrador ves las ventas de hoy, la ganancia, y el resultado del mes.  (4 s)
+[8-inicio-2]  Y las alertas: pagos que vencen, mercadería por vencer, y lo que hay que reponer.  (4,5 s)
+[8-inicio-3]  Para tu contador, el libro de compras y ventas, con y sin factura, listo para bajar.  (4,5 s)
+[8-inicio-4]  Mostrador, plan Completo. Pedí tu demo.  (2,5 s)
+
+Total: 38 frases, unos 2.900 caracteres.
