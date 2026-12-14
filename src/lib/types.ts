@@ -278,7 +278,8 @@ export interface PagoProveedor {
   medio: "efectivo" | "transferencia" | "otro";
   total: number;
   a_cuenta: number;
-  aplicaciones: { compra_id: string; comprobante: string; fecha: string; monto: number }[];
+  a_cuenta_restante?: number; // lo que todavía no se aplicó a ninguna factura (saldo a favor)
+  aplicaciones: { compra_id: string; comprobante: string; fecha: string; monto: number; imputado?: boolean }[];
   notas: string;
   usuario_nombre: string;
   anulado: string | null;
@@ -318,7 +319,11 @@ export function saldosProveedores(compras: Compra[], pagos: PagoProveedor[], pro
     if (c.vence && c.vence < hoy) s.vencido += pend;
     if (c.vence && c.vence >= hoy && (!s.proximoVto || c.vence < s.proximoVto)) s.proximoVto = c.vence;
   }
-  for (const p of pagos) if (!p.anulado && p.proveedor_id && Number(p.a_cuenta) > 0) de(p.proveedor_id, p.proveedor_nombre).aCuenta += Number(p.a_cuenta);
+  // a cuenta = anticipos que todavía no se aplicaron a facturas (lo aplicado ya bajó lo que debe cada factura)
+  for (const p of pagos) {
+    const resto = Number(p.a_cuenta_restante ?? p.a_cuenta);
+    if (!p.anulado && p.proveedor_id && resto > 0) de(p.proveedor_id, p.proveedor_nombre).aCuenta += resto;
+  }
   return [...m.values()]
     .map((s) => ({ ...s, deuda: Math.round(s.deuda * 100) / 100, saldo: Math.round((s.deuda - s.aCuenta) * 100) / 100 }))
     .sort((a, b) => b.saldo - a.saldo || a.nombre.localeCompare(b.nombre));

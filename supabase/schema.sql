@@ -263,6 +263,14 @@ create table if not exists pagos_proveedor (
   motivo_anulacion  text
 );
 alter table movimientos_caja add column if not exists pago_proveedor_id uuid;
+-- Plata a cuenta (anticipos) que todavía no se aplicó a ninguna factura
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_name = 'pagos_proveedor' and column_name = 'a_cuenta_restante') then
+    alter table pagos_proveedor add column a_cuenta_restante numeric(14,2) not null default 0;
+    update pagos_proveedor set a_cuenta_restante = a_cuenta where anulado is null and a_cuenta > 0;
+  end if;
+end $$;
+
 
 -- Consultas que llegan desde la página de presentación (mikiosko.com.ar).
 -- Las inserta sólo el servidor (/api/consulta); las ve y atiende sólo el superadmin.
@@ -1211,6 +1219,8 @@ begin
     insert into movimientos_caja (caja_id, tipo, monto, concepto, usuario_nombre, compra_id)
     values (v_caja, 'egreso', v_total, 'Pago a proveedor: ' || prov.nombre, u.nombre, v_id);
   end if;
+  -- si al proveedor le quedaba plata a cuenta (anticipo), se descuenta de esta compra
+  if p->>'medio' = 'cuenta_corriente' then perform _imputar_a_cuenta(u.comercio_id, prov.id); end if;
   return v_id;
 end $$;
 
@@ -1246,6 +1256,36 @@ grant execute on function vencimiento_compra(uuid, date) to authenticated;
 -- ---------------------------------------------------------------------
 -- PAGOS A PROVEEDORES (cuenta corriente)
 -- ---------------------------------------------------------------------
+-- Aplica la plata "a cuenta" (anticipos) de un proveedor a sus facturas pendientes:
+-- primero los anticipos más viejos, sobre las facturas que vencen antes (las sin vencimiento al final).
+-- Cada imputación queda en las aplicaciones del pago (con "imputado": true), así anular el pago la revierte.
+create or replace function _imputar_a_cuenta(p_comercio uuid, p_proveedor uuid) returns numeric
+language plpgsql security definer set search_path = public as $$
+declare pg record; c record; v numeric; v_rest numeric; v_total numeric := 0;
+begin
+  if p_proveedor is null then return 0; end if;
+  for pg in select id, a_cuenta_restante from pagos_proveedor
+            where comercio_id = p_comercio and proveedor_id = p_proveedor and anulado is null and a_cuenta_restante > 0
+            order by fecha, id for update loop
+    v_rest := pg.a_cuenta_restante;
+    for c in select id, comprobante, fecha, total, pagado from compras
+             where comercio_id = p_comercio and proveedor_id = p_proveedor and medio = 'cuenta_corriente' and total - pagado > 0.005
+             order by vence nulls last, fecha, id for update loop
+      exit when v_rest <= 0.005;
+      v := round(least(v_rest, c.total - c.pagado), 2);
+      update compras set pagado = pagado + v where id = c.id;
+      update pagos_proveedor
+         set a_cuenta_restante = a_cuenta_restante - v,
+             aplicaciones = aplicaciones || jsonb_build_array(jsonb_build_object(
+               'compra_id', c.id, 'comprobante', c.comprobante, 'fecha', c.fecha, 'monto', v, 'imputado', true))
+       where id = pg.id;
+      v_rest := v_rest - v;
+      v_total := v_total + v;
+    end loop;
+  end loop;
+  return v_total;
+end $$;
+
 -- p: {proveedor_id, medio: 'efectivo'|'transferencia'|'otro', aplicaciones: [{compra_id, monto}], a_cuenta, notas}
 --    Efectivo sale de la caja abierta (egreso). Cada monto no puede superar lo que se debe de esa compra.
 create or replace function registrar_pago_proveedor(p jsonb) returns uuid
@@ -1287,8 +1327,11 @@ begin
     values (v_caja, 'egreso', v_total, 'Pago a proveedor: ' || prov.nombre, u.nombre, v_id);
   end if;
 
-  insert into pagos_proveedor (id, proveedor_id, proveedor_nombre, medio, total, a_cuenta, aplicaciones, notas, caja_id, usuario_nombre)
-  values (v_id, prov.id, prov.nombre, v_medio, v_total, v_a_cuenta, v_apl, coalesce(trim(p->>'notas'), ''), v_caja, u.nombre);
+  insert into pagos_proveedor (id, proveedor_id, proveedor_nombre, medio, total, a_cuenta, a_cuenta_restante, aplicaciones, notas, caja_id, usuario_nombre)
+  values (v_id, prov.id, prov.nombre, v_medio, v_total, v_a_cuenta, v_a_cuenta, v_apl, coalesce(trim(p->>'notas'), ''), v_caja, u.nombre);
+  -- lo que se pagó "a cuenta" se aplica solo a las facturas pendientes, la que vence primero antes;
+  -- si no hay facturas queda a favor y se descuenta de la próxima compra a cuenta corriente
+  perform _imputar_a_cuenta(u.comercio_id, prov.id);
   return v_id;
 end $$;
 
@@ -1312,7 +1355,9 @@ begin
     delete from movimientos_caja m using cajas cj
     where m.pago_proveedor_id = pg.id and cj.id = m.caja_id and cj.estado = 'abierta';
   end if;
-  update pagos_proveedor set anulado = now(), anulado_por = u.nombre, motivo_anulacion = trim(p_motivo) where id = pg.id;
+  update pagos_proveedor set anulado = now(), anulado_por = u.nombre, motivo_anulacion = trim(p_motivo), a_cuenta_restante = 0 where id = pg.id;
+  -- las facturas que volvieron a deber pueden cubrirse con otros anticipos del mismo proveedor
+  if pg.proveedor_id is not null then perform _imputar_a_cuenta(u.comercio_id, pg.proveedor_id); end if;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -1550,7 +1595,7 @@ create trigger marcar_precio before insert or update of precio on productos for 
 -- PERMISOS DE EJECUCIÓN
 -- ---------------------------------------------------------------------
 -- Internas: nadie las llama directo desde el navegador
-revoke all on function _perfil_activo, _perfil_base, _exigir_admin, _exigir_superadmin, _exigir_modulo, _licencia_vigente,
+revoke all on function _imputar_a_cuenta, _perfil_activo, _perfil_base, _exigir_admin, _exigir_superadmin, _exigir_modulo, _licencia_vigente,
   _crear_comercio, _invitar, _nuevo_usuario, _proteger_clave_vendedor from public, anon, authenticated;
 -- Credenciales ARCA: sólo el servidor
 revoke all on function arca_guardar_credenciales, arca_credenciales, mp_guardar_token, mp_token from public, anon, authenticated;

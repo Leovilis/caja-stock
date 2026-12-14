@@ -105,7 +105,7 @@ function PagosProveedores() {
                 fecha: fechaHora(p.fecha),
                 proveedor: p.proveedor_nombre,
                 metodo: medioNombre(p.medio),
-                facturas: p.aplicaciones.map((a) => a.comprobante || fecha(a.fecha)).join(" + ") + (Number(p.a_cuenta) > 0 ? " + a cuenta" : ""),
+                facturas: p.aplicaciones.map((a) => (a.comprobante || fecha(a.fecha)) + (a.imputado ? " (a cuenta)" : "")).join(" + ") + (Number(p.a_cuenta_restante ?? 0) > 0 ? " + a favor" : ""),
                 total: String(p.total).replace(".", ","),
                 estado: p.anulado ? "ANULADO" : "",
                 notas: p.notas,
@@ -164,7 +164,7 @@ function PagosProveedores() {
                 <th>Proveedor</th>
                 <th className="text-right">Facturas</th>
                 <th className="text-right">Deuda</th>
-                <th className="text-right">A cuenta</th>
+                <th className="text-right">A favor</th>
                 <th className="text-right">Saldo</th>
                 <th>Próximo vto.</th>
                 <th></th>
@@ -336,8 +336,18 @@ function PagosProveedores() {
                     <Badge>{medioNombre(p.medio)}</Badge>
                   </td>
                   <td className="text-xs text-slate-600">
-                    {p.aplicaciones.map((a) => a.comprobante || `del ${fecha(a.fecha)}`).join(", ")}
-                    {Number(p.a_cuenta) > 0 && <span className="text-slate-400">{p.aplicaciones.length ? " + " : ""}a cuenta {money(p.a_cuenta)}</span>}
+                    {p.aplicaciones.filter((a) => !a.imputado).map((a) => a.comprobante || `del ${fecha(a.fecha)}`).join(", ")}
+                    {Number(p.a_cuenta) > 0 && (
+                      <span className="text-slate-500">
+                        {p.aplicaciones.some((a) => !a.imputado) ? " + " : ""}a cuenta {money(p.a_cuenta)}
+                        {p.aplicaciones.some((a) => a.imputado) &&
+                          ` → aplicado a ${p.aplicaciones
+                            .filter((a) => a.imputado)
+                            .map((a) => a.comprobante || `del ${fecha(a.fecha)}`)
+                            .join(", ")}`}
+                        {!p.anulado && Number(p.a_cuenta_restante ?? 0) > 0 && <span className="text-emerald-700"> · {money(p.a_cuenta_restante ?? 0)} a favor</span>}
+                      </span>
+                    )}
                   </td>
                   <td className="text-right font-semibold tabular-nums">
                     {money(p.total)}
@@ -403,6 +413,7 @@ function NuevoPagoModal({
     setProv(proveedorInicial);
     setMontos({});
     setACuenta(0);
+    setARepartir(0);
     setMedio("transferencia");
     setNotas("");
   }, [abierto, proveedorInicial]);
@@ -412,13 +423,30 @@ function NuevoPagoModal({
     () =>
       compras
         .filter((c) => c.proveedor_id === prov && pendienteCompra(c) > 0)
-        .sort((a, b) => (a.vence ?? a.fecha).localeCompare(b.vence ?? b.fecha)),
+        // mismo orden que usa la base al aplicar anticipos: primero la que vence antes, las sin vencimiento al final
+        .sort((a, b) => (a.vence ?? "9999").localeCompare(b.vence ?? "9999") || a.fecha.localeCompare(b.fecha)),
     [compras, prov]
   );
   const hoy = hoyISO();
   const total = round2(Object.values(montos).reduce((a, b) => a + (b || 0), 0) + (aCuenta || 0));
 
   const marcarTodas = () => setMontos(Object.fromEntries(facturas.map((c) => [c.id, pendienteCompra(c)])));
+  // Reparte un monto entre las facturas, la que vence primero antes; lo que sobra queda a cuenta
+  const [aRepartir, setARepartir] = useState(0);
+  function repartir() {
+    let resto = round2(aRepartir || 0);
+    if (resto <= 0) return toast.error("Poné cuánto vas a pagar");
+    const m: Record<string, number> = {};
+    for (const c of facturas) {
+      if (resto <= 0) break;
+      const v = round2(Math.min(resto, pendienteCompra(c)));
+      m[c.id] = v;
+      resto = round2(resto - v);
+    }
+    setMontos(m);
+    setACuenta(resto);
+    if (resto > 0) toast(`Sobran ${money(resto)}: quedan a cuenta`);
+  }
 
   async function guardar() {
     if (!prov) return toast.error("Elegí el proveedor");
@@ -487,8 +515,20 @@ function NuevoPagoModal({
                 </span>
               )}
             </div>
+            {facturas.length > 0 && (
+              <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2.5">
+                <label className="block">
+                  <span className="label">Monto que vas a pagar</span>
+                  <NumInput className="input w-40 py-1.5 text-right" placeholder="0" value={aRepartir} onChange={(n) => setARepartir(Math.max(0, n))} />
+                </label>
+                <button type="button" className="btn-ghost btn-sm py-2" onClick={repartir}>
+                  Repartir por vencimiento
+                </button>
+                <span className="basis-full text-xs text-slate-500 sm:basis-auto sm:flex-1">Cubre primero la factura que vence antes. Después podés cambiar los montos a mano.</span>
+              </div>
+            )}
             {facturas.length === 0 ? (
-              <p className="px-3 pb-3 text-sm text-slate-500">No hay facturas pendientes. Podés registrar un pago a cuenta (anticipo).</p>
+              <p className="px-3 pb-3 text-sm text-slate-500">No hay facturas pendientes. Lo que pagues queda a cuenta y se descuenta solo de la próxima compra.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="table">
@@ -540,9 +580,9 @@ function NuevoPagoModal({
           </div>
         )}
 
-        <Field label="Pago a cuenta (sin asignar a factura)">
+        <Field label="Pago a cuenta (sin elegir factura)">
           <NumInput className="input max-w-[12rem] text-right" placeholder="0" value={aCuenta} onChange={(n) => setACuenta(Math.max(0, n))} />
-          <span className="mt-1 block text-xs text-slate-500">Para un anticipo o un pago que no corresponde a una factura puntual: baja el saldo del proveedor.</span>
+          <span className="mt-1 block text-xs text-slate-500">Se aplica solo a las facturas pendientes, empezando por la que vence primero. Si no hay facturas, queda a favor y se descuenta de la próxima compra a cuenta corriente.</span>
         </Field>
 
         <div>
