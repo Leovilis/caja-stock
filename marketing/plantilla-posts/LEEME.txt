@@ -1,0 +1,7 @@
+Plantilla de publicaciones de Mostrador (Instagram / TikTok / Facebook)
+- gen.py: define los posts (lista de slides con HTML) y genera un .html por imagen.
+- shot.js: saca las capturas 1080x1350 en JPG con Playwright (node shot.js).
+- Estilo: papel #F6F1E7 con puntos, naranja #FD591D, tinta #16130F, resaltado #FFD43B.
+  Títulos Bricolage Grotesque 800, texto IBM Plex Sans. Pie con logo + "Mostrador".
+- Las imágenes finales van a public/posts/ y se publican desde Metricool con la URL
+  https://app.mikiosko.com.ar/posts/<archivo>.jpg (después del push).
