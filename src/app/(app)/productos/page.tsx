@@ -17,6 +17,7 @@ import { CenefasModal } from "@/components/CenefasModal";
 import { CargaRapidaModal } from "@/components/CargaRapidaModal";
 import { PreciosModal } from "@/components/PreciosModal";
 import { ALICUOTAS } from "@/lib/arca/calculo";
+import { siguienteCodigo } from "@/lib/codigos";
 
 const norm = (s: string) => (s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -424,7 +425,7 @@ function ProductoModal({
               onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
             />
             <BotonCamara className="btn-sm" onClick={() => setCamara(true)} />
-            <button type="button" className="btn-ghost btn-sm whitespace-nowrap" onClick={() => set("codigo", "INT" + Date.now().toString().slice(-7))}>
+            <button type="button" className="btn-ghost btn-sm whitespace-nowrap" title="Crea un código con la categoría y un número correlativo (ej: GAS-0001)" onClick={() => set("codigo", siguienteCodigo(f.categoria, productos.map((p) => p.codigo)))}>
               Generar
             </button>
           </div>

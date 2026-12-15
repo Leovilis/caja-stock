@@ -9,6 +9,7 @@ import { llamar } from "@/lib/arca/cliente";
 import { importarProductos, type ProductoInput } from "@/lib/db";
 import { money } from "@/lib/format";
 import type { Producto, Proveedor } from "@/lib/types";
+import { siguienteCodigo } from "@/lib/codigos";
 
 type Estado = "buscando" | "leyendo" | "listo" | "falta" | "error";
 interface Fila {
@@ -223,7 +224,7 @@ export function CargaRapidaModal({
         codigo: cod || s.codigo,
         estado: "listo",
         fuente: "foto",
-        msg: ya ? `Ojo: ese código ya es de "${ya.nombre}"` : s.codigo || cod ? "" : "Sin código: escanealo o se guarda sin código",
+        msg: ya ? `Ojo: ese código ya es de "${ya.nombre}"` : s.codigo || cod ? "" : "Sin código de barras: al guardar se le asigna uno interno por categoría",
       });
       if (usadas && usadas % 50 === 0) toast(`Llevás ${usadas} fotos leídas con IA este mes`);
     } catch (err) {
@@ -243,10 +244,18 @@ export function CargaRapidaModal({
     if (sinPrecio.length) return toast.error(`Falta el precio de venta en ${sinPrecio.length} producto${sinPrecio.length > 1 ? "s" : ""}`);
     const ocupado = validas.find((f) => f.codigo && existente(f.codigo));
     if (ocupado) return toast.error(`El código ${ocupado.codigo} ya es de otro producto. Borralo de la lista o cambiá el código.`);
+    // los que no tienen código de barras reciben uno interno: categoría + correlativo (GAS-0001)
+    const usados = productos.map((p) => p.codigo).concat(validas.map((f) => f.codigo));
+    const conCodigo = validas.map((f) => {
+      if (f.codigo.trim()) return f;
+      const codigo = siguienteCodigo(f.categoria || "Varios", usados);
+      usados.push(codigo);
+      return { ...f, codigo };
+    });
     setGuardando(true);
     try {
       const r = await importarProductos(
-        validas.map(
+        conCodigo.map(
           (f) =>
             ({
               codigo: f.codigo.trim(),
@@ -371,7 +380,7 @@ export function CargaRapidaModal({
                   </div>
                   <label className="block sm:col-span-3">
                     <span className="label">Código</span>
-                    <input className="input font-mono" value={f.codigo} onChange={(e) => cambiar(f.id, { codigo: e.target.value })} placeholder="sin código" />
+                    <input className="input font-mono" value={f.codigo} onChange={(e) => cambiar(f.id, { codigo: e.target.value })} placeholder="se genera al guardar" />
                   </label>
                   <label className="block sm:col-span-2">
                     <span className="label">Marca</span>
