@@ -144,7 +144,11 @@ export function CargaRapidaModal({
     try {
       const b = JSON.parse(localStorage.getItem(BORRADOR) ?? "null");
       if (b?.filas?.length) {
-        setFilas(b.filas.map((f: Fila) => (f.estado === "buscando" || f.estado === "leyendo" ? { ...f, estado: f.nombre ? "listo" : "falta" } : f)));
+        setFilas(
+          b.filas
+            .filter((f: Fila) => f.codigo || f.nombre.trim()) // las filas vacías (ej: una foto que falló) no se recuperan
+            .map((f: Fila) => (f.estado === "buscando" || f.estado === "leyendo" ? { ...f, estado: f.nombre ? "listo" : "falta" } : f))
+        );
         if (b.margen) setMargen(b.margen);
       }
     } catch {
@@ -198,6 +202,7 @@ export function CargaRapidaModal({
     e.target.value = "";
     if (!archivo) return;
     let id = fotoPara.current;
+    const esNueva = !id;
     if (!id) {
       id = uid();
       const nueva: Fila = { id, codigo: "", nombre: "", marca: "", categoria: "", costo: 0, precio: 0, stock: 0, estado: "leyendo" };
@@ -222,7 +227,12 @@ export function CargaRapidaModal({
       });
       if (usadas && usadas % 50 === 0) toast(`Llevás ${usadas} fotos leídas con IA este mes`);
     } catch (err) {
-      cambiar(filaId, { estado: "error", msg: (err as Error).message });
+      const msg = (err as Error).message;
+      if (esNueva) {
+        // la foto era para un producto nuevo y no se pudo leer: no dejamos una fila vacía
+        setFilas((fs) => fs.filter((f) => f.id !== filaId || f.nombre.trim() || f.codigo));
+        toast.error(msg);
+      } else cambiar(filaId, { estado: "error", msg });
     }
   }
 

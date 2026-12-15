@@ -65,7 +65,14 @@ async function contarUso(comercioId: string, plan: string) {
   const db = admin();
   const mes = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).slice(0, 7);
   const { data, error } = await db.rpc("ia_sumar_uso", { p_comercio: comercioId, p_mes: mes, p_limite: plan === "completo" ? LIMITE.completo : LIMITE.basico });
-  if (error) throw new ErrorIA("No se pudo registrar el uso de la IA: " + error.message, 500);
+  if (error) {
+    // si todavía no se corrió supabase/carga_rapida.sql, no frenamos la carga: leemos la foto sin contar
+    if (/could not find the function|does not exist/i.test(error.message)) {
+      console.warn("ia_sumar_uso no existe: correr supabase/carga_rapida.sql", error.message);
+      return 0;
+    }
+    throw new ErrorIA("No se pudo leer la foto en este momento. Probá de nuevo o escribí el nombre.", 500);
+  }
   if (data === -1) throw new ErrorIA(`Llegaste al límite de fotos con IA de este mes. Podés seguir cargando a mano o por código.`, 429);
   return data as number;
 }
