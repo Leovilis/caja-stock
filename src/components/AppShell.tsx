@@ -28,6 +28,7 @@ import {
   Banknote,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { MARCA } from "@/lib/marca";
 import { Loading } from "./ui";
 import { CambiarClaveModal } from "./CambiarClaveModal";
 import { useVencimientos } from "@/hooks/useVencimientos";
@@ -124,8 +125,27 @@ export function AppShell({ children }: { children: ReactNode }) {
     : NAV.filter((n) => (n.superadmin ? esSuperadmin : (esAdmin || !n.admin) && (!n.modulo || modulo(n.modulo))));
   const esBasico = licencia.plan === "basico";
   const contacto = licencia.contacto || "tu proveedor del sistema";
-  // Con plan básico y fecha de vencimiento lo tratamos como prueba; con plan completo, como abono
-  const esPrueba = esBasico;
+  // La prueba es una marca del comercio (en Clientes), independiente del plan
+  const esPrueba = licencia.en_prueba;
+  // WhatsApp para renovar: el número que figure en el contacto del aviso (o el de la marca)
+  const telRenovar = (() => {
+    const d = (licencia.contacto ?? "").replace(/\D/g, "");
+    if (d.length >= 8) return d.startsWith("54") ? d : "549" + d.replace(/^0/, "");
+    return MARCA.whatsapp;
+  })();
+  const botonRenovar = (claro: boolean, texto: string) =>
+    telRenovar ? (
+      <a
+        href={`https://wa.me/${telRenovar}?text=${encodeURIComponent(
+          `Hola! Soy de ${licencia.nombre || "mi comercio"}. ${texto}${licencia.vence ? ` (vence el ${fechaCorta(licencia.vence)})` : ""}.`
+        )}`}
+        target="_blank"
+        rel="noreferrer"
+        className={`ml-auto shrink-0 self-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${claro ? "bg-white text-rose-700 hover:bg-rose-50" : "bg-amber-900 text-white hover:bg-amber-950"}`}
+      >
+        {esPrueba ? "Contratar" : "Renovar"} por WhatsApp
+      </a>
+    ) : null;
   const quien = esPrueba ? "La prueba" : "La licencia";
   const aviso = modoAdmin ? null : !licencia.activo ? (
     <div className="flex items-start gap-2 bg-rose-600 px-4 py-2 text-sm text-white">
@@ -133,6 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <span>
         <b>El sistema está suspendido para este comercio.</b> Podés consultar todo y cerrar la caja, pero no registrar ventas ni cambios. Contactá a {contacto} para reactivarlo.
       </span>
+      {botonRenovar(true, "Quiero reactivar Mostrador")}
     </div>
   ) : vencida ? (
     <div className="flex items-start gap-2 bg-rose-600 px-4 py-2 text-sm text-white">
@@ -140,6 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <span>
         <b>{esPrueba ? "El período de prueba" : "La licencia"} venció el {fechaCorta(licencia.vence!)}.</b> Podés consultar todo y cerrar la caja, pero no registrar ventas ni cambios. Contactá a {contacto} para seguir usándolo.
       </span>
+      {botonRenovar(true, esPrueba ? "Quiero contratar Mostrador" : "Quiero renovar Mostrador")}
     </div>
   ) : diasRestantes !== null && diasRestantes <= 7 ? (
     <div className="flex items-start gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-900">
@@ -147,6 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <span>
         {diasRestantes === 0 ? `${quien} vence hoy.` : `${quien} vence en ${diasRestantes} ${diasRestantes === 1 ? "día" : "días"}.`} Para seguir usándolo, contactá a {contacto}.
       </span>
+      {botonRenovar(false, esPrueba ? "Quiero contratar Mostrador" : "Quiero renovar Mostrador")}
     </div>
   ) : null;
   const esPOS = path === "/pos";

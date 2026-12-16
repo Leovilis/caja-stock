@@ -429,12 +429,13 @@ export interface Licencia {
   nombre: string;
   plan: Plan;
   vence: string | null; // YYYY-MM-DD, último día de uso
+  en_prueba: boolean; // período de prueba (si no, es abono)
   activo: boolean; // false = suspendido
   contacto: string;
 }
 
 /** Mientras carga: plan básico sin vencimiento (no muestra de más) */
-export const LICENCIA_DEFAULT: Licencia = { id: "", nombre: "", plan: "basico", vence: null, activo: true, contacto: "" };
+export const LICENCIA_DEFAULT: Licencia = { id: "", nombre: "", plan: "basico", vence: null, en_prueba: false, activo: true, contacto: "" };
 
 /** Fila del panel de clientes (función admin_comercios) */
 export interface ComercioAdmin {
@@ -442,6 +443,7 @@ export interface ComercioAdmin {
   nombre: string;
   plan: Plan;
   vence: string | null;
+  en_prueba: boolean;
   activo: boolean;
   contacto: string;
   notas: string;

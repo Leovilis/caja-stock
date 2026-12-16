@@ -28,7 +28,7 @@ function estado(c: ComercioAdmin): { texto: string; tono: "green" | "amber" | "r
   const d = diasHasta(c.vence);
   if (d < 0) return { texto: `Vencido el ${dmy(c.vence)}`, tono: "red" };
   if (d <= 7) return { texto: d === 0 ? "Vence hoy" : `Vence en ${d} ${d === 1 ? "día" : "días"}`, tono: "amber" };
-  return { texto: `Hasta el ${dmy(c.vence)}`, tono: c.plan === "basico" ? "blue" : "green" };
+  return { texto: `${c.en_prueba ? "Prueba hasta" : "Hasta"} el ${dmy(c.vence)}`, tono: c.en_prueba ? "blue" : "green" };
 }
 
 const CLAVE_CONTACTO = "cs-contacto-clientes";
@@ -76,7 +76,7 @@ export default function ClientesPage() {
 
   const resumen = useMemo(() => {
     const vencidos = lista.filter((c) => !c.activo || (c.vence && diasHasta(c.vence) < 0)).length;
-    const prueba = lista.filter((c) => c.activo && c.plan === "basico" && c.vence && diasHasta(c.vence) >= 0).length;
+    const prueba = lista.filter((c) => c.activo && c.en_prueba && (!c.vence || diasHasta(c.vence) >= 0)).length;
     const porVencer = lista.filter((c) => c.activo && c.vence && diasHasta(c.vence) >= 0 && diasHasta(c.vence) <= 7).length;
     return { total: lista.length, vencidos, prueba, porVencer };
   }, [lista]);
@@ -150,6 +150,11 @@ export default function ClientesPage() {
                     </td>
                     <td>
                       <Badge tone={c.plan === "completo" ? "green" : "blue"}>{c.plan === "completo" ? "Completo" : "Básico"}</Badge>
+                      {c.en_prueba && (
+                        <span className="ml-1">
+                          <Badge tone="amber">Prueba</Badge>
+                        </span>
+                      )}
                     </td>
                     <td>
                       <Badge tone={e.tono}>{e.texto}</Badge>
@@ -210,6 +215,7 @@ function NuevoClienteModal({ open, onClose, onListo }: { open: boolean; onClose:
     pass: "",
     plan: "basico" as Plan,
     vence: sumarDias(hoyAR(), 30) as string | null,
+    en_prueba: true,
     contacto: leerContacto(),
   });
   const [f, setF] = useState(vacio);
@@ -270,14 +276,27 @@ function NuevoClienteModal({ open, onClose, onListo }: { open: boolean; onClose:
           />
         </Field>
         <PlanVence plan={f.plan} vence={f.vence} onChange={(plan, vence) => setF({ ...f, plan, vence })} />
+        <EnPrueba valor={f.en_prueba} onChange={(en_prueba) => setF({ ...f, en_prueba })} />
         <Field label="Tu contacto (aparece en los avisos de vencimiento)" className="sm:col-span-2">
-          <input className="input" value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} placeholder="Ej: Leo — WhatsApp 11-5555-5555" />
+          <input className="input" value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} placeholder="Ej: Leo — WhatsApp 388 436-9843 (el número arma el botón de WhatsApp del aviso)" />
         </Field>
         <button className="btn-primary sm:col-span-2" disabled={guardando}>
           {guardando ? "Creando…" : "Crear cliente"}
         </button>
       </form>
     </Modal>
+  );
+}
+
+/** Marca de período de prueba (si no, es un abono pago) */
+function EnPrueba({ valor, onChange }: { valor: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex items-start gap-2 text-sm sm:col-span-2">
+      <input type="checkbox" className="mt-0.5" checked={valor} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        En período de prueba <span className="text-slate-500">— el aviso dice «La prueba vence…». Destildalo cuando empiece a pagar.</span>
+      </span>
+    </label>
   );
 }
 
@@ -375,6 +394,7 @@ function EditarClienteModal({
             <input className="input" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
           </Field>
           <PlanVence plan={f.plan} vence={f.vence} onChange={(plan, vence) => setF({ ...f, plan, vence })} />
+          <EnPrueba valor={f.en_prueba} onChange={(en_prueba) => setF({ ...f, en_prueba })} />
           <Field label="Tu contacto (avisos de vencimiento)" className="sm:col-span-2">
             <input className="input" value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} />
           </Field>

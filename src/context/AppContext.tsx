@@ -99,7 +99,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCaja((data as Caja) ?? null);
     };
     const cargarLicencia = async () => {
-      const { data } = await supabase.from("comercios").select("id, nombre, plan, vence, activo, contacto").eq("id", comercioId).maybeSingle();
+      const { data } = await supabase.from("comercios").select("id, nombre, plan, vence, en_prueba, activo, contacto").eq("id", comercioId).maybeSingle();
       if (data) setLicencia({ ...LICENCIA_DEFAULT, ...(data as Partial<Licencia>) });
     };
     cargarConfig();

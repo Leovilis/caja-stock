@@ -31,7 +31,7 @@ export const invitarUsuario = (email: string, nombre: string, rol: "admin" | "ve
 
 /* ADMINISTRADOR GENERAL ---------------------------------------------- */
 export const adminComercios = () => rpc<ComercioAdmin[]>("admin_comercios");
-export const adminCrearComercio = (c: { nombre: string; plan: Plan; vence: string | null; contacto: string; duenoEmail: string; duenoNombre: string }) =>
+export const adminCrearComercio = (c: { nombre: string; plan: Plan; vence: string | null; en_prueba: boolean; contacto: string; duenoEmail: string; duenoNombre: string }) =>
   rpc<{ id: string; ya_existia: boolean }>("admin_crear_comercio", {
     p_nombre: c.nombre,
     p_plan: c.plan,
@@ -39,8 +39,9 @@ export const adminCrearComercio = (c: { nombre: string; plan: Plan; vence: strin
     p_contacto: c.contacto,
     p_dueno_email: c.duenoEmail,
     p_dueno_nombre: c.duenoNombre,
+    p_en_prueba: c.en_prueba,
   });
-export const adminActualizarComercio = (c: Pick<ComercioAdmin, "id" | "nombre" | "plan" | "vence" | "activo" | "contacto" | "notas">) =>
+export const adminActualizarComercio = (c: Pick<ComercioAdmin, "id" | "nombre" | "plan" | "vence" | "en_prueba" | "activo" | "contacto" | "notas">) =>
   rpc<void>("admin_actualizar_comercio", {
     p_id: c.id,
     p_nombre: c.nombre,
@@ -49,6 +50,7 @@ export const adminActualizarComercio = (c: Pick<ComercioAdmin, "id" | "nombre" |
     p_activo: c.activo,
     p_contacto: c.contacto,
     p_notas: c.notas,
+    p_en_prueba: c.en_prueba,
   });
 export const adminInvitar = (comercio: string, email: string, nombre: string) =>
   rpc<boolean>("admin_invitar", { p_comercio: comercio, p_email: email, p_nombre: nombre });
