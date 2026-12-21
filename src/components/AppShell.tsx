@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   Boxes,
@@ -82,6 +82,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       /* sin almacenamiento */
     }
   }, []);
+  // Con el menú compacto, al pasar el mouse se despliega encima del contenido
+  const [desplegado, setDesplegado] = useState(false);
+  const demora = useRef<number>();
+  const desplegar = (si: boolean) => {
+    window.clearTimeout(demora.current);
+    demora.current = window.setTimeout(() => setDesplegado(si), si ? 120 : 180);
+  };
+  useEffect(() => setDesplegado(false), [path]);
   const alternarMenu = () =>
     setCompacto((c) => {
       try {
@@ -203,13 +211,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     return acc;
   }, []);
 
-  /** Etiqueta flotante para el menú compacto */
-  const globo = (texto: string) => (
-    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-noche-800 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-      {texto}
-    </span>
-  );
-
   const sidebar = (c: boolean) => (
     <nav className="flex h-full flex-col bg-noche-950 text-slate-300">
       <div className={c ? "flex shrink-0 flex-col items-center gap-3 px-2 pb-3 pt-4" : "flex shrink-0 items-center gap-3 px-5 pb-4 pt-5"}>
@@ -236,10 +237,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             }`}
           >
             <span className={`h-2.5 w-2.5 rounded-full ${caja ? "bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,.22)]" : "bg-rose-400"}`} />
-            {globo(
-              (caja ? "Caja abierta" : "Caja cerrada") +
-                (diasRestantes !== null ? ` · ${diasRestantes < 0 ? "licencia vencida" : `${esPrueba ? "prueba" : "hasta"} ${fechaCorta(licencia.vence!).slice(0, 5)}`}` : "")
-            )}
           </Link>
         ) : (
           <Link
@@ -257,7 +254,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Link>
         ))}
-      <div className={c ? "flex-1 px-2 pb-3" : "flex-1 overflow-y-auto px-3 pb-3"}>
+      <div className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-3 [scrollbar-width:thin] ${c ? "px-2" : "px-3"}`}>
         {grupos.map(({ grupo, items: its }, gi) => (
           <div key={grupo} className={c ? (gi ? "mt-2 border-t border-white/[.08] pt-2" : "mt-2") : "mt-3"}>
             {!c && <div className="px-3 pb-1 text-[11px] font-medium text-slate-500">{grupo}</div>}
@@ -293,7 +290,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                           {badge.n}
                         </span>
                       ))}
-                    {c && globo(badge ? `${label} · ${badge.n}` : label)}
                   </Link>
                 );
               })}
@@ -312,16 +308,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           {(esAdmin || modoAdmin) && (
             <button onClick={() => setMiClave(true)} aria-label="Cambiar mi contraseña" className="group relative flex h-8 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[.04] hover:text-white">
               <KeyRound size={16} />
-              {globo("Cambiar mi contraseña")}
             </button>
           )}
           <button onClick={salir} aria-label="Cerrar sesión" className="group relative flex h-8 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[.04] hover:text-white">
             <LogOut size={16} />
-            {globo("Cerrar sesión")}
           </button>
-          <button onClick={alternarMenu} aria-label="Mostrar el menú completo" className="group relative hidden h-8 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[.04] hover:text-white lg:flex">
+          <button onClick={alternarMenu} aria-label="Dejar el menú abierto" className="group relative hidden h-8 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[.04] hover:text-white lg:flex">
             <PanelLeftOpen size={16} />
-            {globo("Mostrar nombres")}
           </button>
         </div>
       ) : (
@@ -345,7 +338,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <LogOut size={14} /> Cerrar sesión
             </button>
             <button onClick={alternarMenu} className="hidden items-center gap-2 text-xs text-slate-400 hover:text-white lg:flex">
-              <PanelLeftClose size={14} /> Achicar el menú (sólo íconos)
+              <PanelLeftClose size={14} /> {compacto ? "Dejar el menú abierto" : "Achicar el menú (sólo íconos)"}
             </button>
           </div>
         </div>
@@ -355,7 +348,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className={`fixed inset-y-0 left-0 z-30 hidden lg:block ${compacto ? "w-[68px]" : "w-60"}`}>{sidebar(compacto)}</aside>
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 hidden overflow-hidden transition-[width,box-shadow] duration-150 lg:block ${
+          compacto && !desplegado ? "w-[68px]" : "w-60"
+        } ${compacto && desplegado ? "shadow-[8px_0_32px_rgba(10,24,22,.35)]" : ""}`}
+        onMouseEnter={() => compacto && desplegar(true)}
+        onMouseLeave={() => compacto && desplegar(false)}
+        onFocus={() => compacto && desplegar(true)}
+        onBlur={(e) => compacto && !e.currentTarget.contains(e.relatedTarget as Node) && desplegar(false)}
+      >
+        <div className={`h-full ${compacto && !desplegado ? "w-[68px]" : "w-60"}`}>{sidebar(compacto && !desplegado)}</div>
+      </aside>
       {abierto && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-950/60" onClick={() => setAbierto(false)} />
