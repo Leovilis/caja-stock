@@ -26,6 +26,8 @@ import {
   Building2,
   KeyRound,
   Banknote,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { MARCA } from "@/lib/marca";
@@ -70,6 +72,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const [abierto, setAbierto] = useState(false);
+  // Menú compacto (sólo íconos) en pantallas grandes; se recuerda en este navegador
+  const [compacto, setCompacto] = useState(true);
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem("menu-compacto");
+      if (v !== null) setCompacto(v === "1");
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, []);
+  const alternarMenu = () =>
+    setCompacto((c) => {
+      try {
+        localStorage.setItem("menu-compacto", c ? "0" : "1");
+      } catch {
+        /* sin almacenamiento */
+      }
+      return !c;
+    });
   const [miClave, setMiClave] = useState(false);
   // Vencimientos para revisar (contador en el menú "Stock")
   const { alertas: alertasVenc } = useVencimientos(!!perfil?.activo && esAdmin && modulo("stock"));
@@ -182,62 +203,97 @@ export function AppShell({ children }: { children: ReactNode }) {
     return acc;
   }, []);
 
-  const sidebar = (
+  /** Etiqueta flotante para el menú compacto */
+  const globo = (texto: string) => (
+    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-noche-800 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+      {texto}
+    </span>
+  );
+
+  const sidebar = (c: boolean) => (
     <nav className="flex h-full flex-col bg-noche-950 text-slate-300">
-      <div className="flex items-center gap-3 px-5 pb-4 pt-5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-500 text-slate-900 shadow-[inset_0_-2px_0_rgba(122,83,0,.35)]">
+      <div className={c ? "flex shrink-0 flex-col items-center gap-3 px-2 pb-3 pt-4" : "flex shrink-0 items-center gap-3 px-5 pb-4 pt-5"}>
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-500 text-slate-900 shadow-[inset_0_-2px_0_rgba(122,83,0,.35)]"
+          title={c ? (modoAdmin ? "Mostrador" : config.nombre) : undefined}
+        >
           <Store size={19} />
         </div>
-        <div className="min-w-0">
-          <div className="truncate text-[15px] font-semibold leading-tight text-white">{modoAdmin ? "Mostrador" : config.nombre}</div>
-          <div className="text-xs text-slate-400">{modoAdmin ? "Administración general" : `Mostrador${esBasico ? " · Plan básico" : ""}`}</div>
-        </div>
+        {!c && (
+          <div className="min-w-0">
+            <div className="truncate text-[15px] font-semibold leading-tight text-white">{modoAdmin ? "Mostrador" : config.nombre}</div>
+            <div className="text-xs text-slate-400">{modoAdmin ? "Administración general" : `Mostrador${esBasico ? " · Plan básico" : ""}`}</div>
+          </div>
+        )}
       </div>
-      {!modoAdmin && (
-        <Link
-          href="/caja"
-          className={`mx-4 mb-2 flex items-center gap-2 rounded-lg border px-3 py-2 text-[13px] transition ${
-            caja ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/15" : "border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/15"
-          }`}
-        >
-          <span className={`h-2 w-2 shrink-0 rounded-full ${caja ? "bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,.22)]" : "bg-rose-400"}`} />
-          <span className="font-medium">{caja ? "Caja abierta" : "Caja cerrada"}</span>
-          {diasRestantes !== null && (
-            <span className={`ml-auto text-[11px] ${diasRestantes < 0 ? "text-rose-300" : "text-slate-400"}`}>
-              {diasRestantes < 0 ? "Licencia vencida" : `${esPrueba ? "Prueba" : "Hasta"} ${fechaCorta(licencia.vence!).slice(0, 5)}`}
-            </span>
-          )}
-        </Link>
-      )}
-      <div className="flex-1 overflow-y-auto px-3 pb-3">
-        {grupos.map(({ grupo, items: its }) => (
-          <div key={grupo} className="mt-3">
-            <div className="px-3 pb-1 text-[11px] font-medium text-slate-500">{grupo}</div>
+      {!modoAdmin &&
+        (c ? (
+          <Link
+            href="/caja"
+            aria-label={caja ? "Caja abierta" : "Caja cerrada"}
+            className={`group relative mx-auto mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
+              caja ? "border-emerald-400/25 bg-emerald-400/10 hover:bg-emerald-400/15" : "border-rose-400/30 bg-rose-500/10 hover:bg-rose-500/15"
+            }`}
+          >
+            <span className={`h-2.5 w-2.5 rounded-full ${caja ? "bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,.22)]" : "bg-rose-400"}`} />
+            {globo(
+              (caja ? "Caja abierta" : "Caja cerrada") +
+                (diasRestantes !== null ? ` · ${diasRestantes < 0 ? "licencia vencida" : `${esPrueba ? "prueba" : "hasta"} ${fechaCorta(licencia.vence!).slice(0, 5)}`}` : "")
+            )}
+          </Link>
+        ) : (
+          <Link
+            href="/caja"
+            className={`mx-4 mb-2 flex items-center gap-2 rounded-lg border px-3 py-2 text-[13px] transition ${
+              caja ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/15" : "border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/15"
+            }`}
+          >
+            <span className={`h-2 w-2 shrink-0 rounded-full ${caja ? "bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,.22)]" : "bg-rose-400"}`} />
+            <span className="font-medium">{caja ? "Caja abierta" : "Caja cerrada"}</span>
+            {diasRestantes !== null && (
+              <span className={`ml-auto text-[11px] ${diasRestantes < 0 ? "text-rose-300" : "text-slate-400"}`}>
+                {diasRestantes < 0 ? "Licencia vencida" : `${esPrueba ? "Prueba" : "Hasta"} ${fechaCorta(licencia.vence!).slice(0, 5)}`}
+              </span>
+            )}
+          </Link>
+        ))}
+      <div className={c ? "flex-1 px-2 pb-3" : "flex-1 overflow-y-auto px-3 pb-3"}>
+        {grupos.map(({ grupo, items: its }, gi) => (
+          <div key={grupo} className={c ? (gi ? "mt-2 border-t border-white/[.08] pt-2" : "mt-2") : "mt-3"}>
+            {!c && <div className="px-3 pb-1 text-[11px] font-medium text-slate-500">{grupo}</div>}
             <div className="space-y-px">
               {its.map(({ href, label, icon: Icon }) => {
                 const activo = href === "/" ? path === "/" : path.startsWith(href);
+                const badge =
+                  href === "/pagos" && alertasPagos > 0
+                    ? { n: alertasPagos, cls: "bg-amber-400 text-noche-950", t: "Facturas de proveedores vencidas o por vencer" }
+                    : href === "/stock" && alertasVenc > 0
+                      ? { n: alertasVenc, cls: "bg-rose-500 text-white", t: "Vencimientos para revisar" }
+                      : null;
                 return (
                   <Link
                     key={href}
                     href={href}
                     aria-current={activo ? "page" : undefined}
-                    className={`relative flex items-center gap-3 rounded-lg px-3 py-[7px] text-sm transition ${
+                    aria-label={c ? label : undefined}
+                    className={`group relative flex items-center rounded-lg text-sm transition ${c ? "mx-auto h-9 w-10 justify-center" : "gap-3 px-3 py-[7px]"} ${
                       activo ? "bg-white/[.07] font-medium text-white" : "text-slate-300 hover:bg-white/[.04] hover:text-white"
                     }`}
                   >
-                    {activo && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-brand-300" />}
-                    <Icon size={17} className={activo ? "text-brand-300" : "text-slate-400"} />
-                    {label}
-                    {href === "/pagos" && alertasPagos > 0 && (
-                      <span className="ml-auto rounded-full bg-amber-400 px-1.5 text-[10px] font-semibold text-noche-950" title="Facturas de proveedores vencidas o por vencer">
-                        {alertasPagos}
-                      </span>
-                    )}
-                    {href === "/stock" && alertasVenc > 0 && (
-                      <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-[10px] font-semibold text-white" title="Vencimientos para revisar">
-                        {alertasVenc}
-                      </span>
-                    )}
+                    {activo && <span className={`absolute left-0 w-[3px] rounded-full bg-brand-300 ${c ? "inset-y-2" : "inset-y-1.5"}`} />}
+                    <Icon size={c ? 19 : 17} className={activo ? "text-brand-300" : "text-slate-400 group-hover:text-slate-200"} />
+                    {!c && label}
+                    {badge &&
+                      (c ? (
+                        <span className={`absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full px-1 text-center text-[10px] font-semibold leading-4 ${badge.cls}`}>
+                          {badge.n}
+                        </span>
+                      ) : (
+                        <span className={`ml-auto rounded-full px-1.5 text-[10px] font-semibold ${badge.cls}`} title={badge.t}>
+                          {badge.n}
+                        </span>
+                      ))}
+                    {c && globo(badge ? `${label} · ${badge.n}` : label)}
                   </Link>
                 );
               })}
@@ -245,43 +301,71 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ))}
       </div>
-      <div className="border-t border-white/[.08] p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-noche-700 text-xs font-semibold text-white">
+      {c ? (
+        <div className="flex shrink-0 flex-col items-center gap-0.5 border-t border-white/[.08] px-2 py-2.5">
+          <div
+            className="mb-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-noche-700 text-xs font-semibold text-white"
+            title={modoAdmin ? user.email ?? "" : `${perfil!.nombre} (${perfil!.rol})`}
+          >
             {(modoAdmin ? user.email ?? "A" : perfil!.nombre).slice(0, 1).toUpperCase()}
           </div>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-medium text-white">{modoAdmin ? user.email : perfil!.nombre}</div>
-            <div className="text-xs capitalize text-slate-400">{modoAdmin ? "Administrador general" : perfil!.rol}</div>
-          </div>
-        </div>
-        <div className="mt-3 flex flex-col gap-1.5">
           {(esAdmin || modoAdmin) && (
-            <button onClick={() => setMiClave(true)} className="flex items-center gap-2 text-xs text-slate-400 hover:text-white">
-              <KeyRound size={14} /> Cambiar mi contraseña
+            <button onClick={() => setMiClave(true)} aria-label="Cambiar mi contraseña" className="group relative flex h-8 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[.04] hover:text-white">
+              <KeyRound size={16} />
+              {globo("Cambiar mi contraseña")}
             </button>
           )}
-          <button onClick={salir} className="flex items-center gap-2 text-xs text-slate-400 hover:text-white">
-            <LogOut size={14} /> Cerrar sesión
+          <button onClick={salir} aria-label="Cerrar sesión" className="group relative flex h-8 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[.04] hover:text-white">
+            <LogOut size={16} />
+            {globo("Cerrar sesión")}
+          </button>
+          <button onClick={alternarMenu} aria-label="Mostrar el menú completo" className="group relative hidden h-8 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/[.04] hover:text-white lg:flex">
+            <PanelLeftOpen size={16} />
+            {globo("Mostrar nombres")}
           </button>
         </div>
-      </div>
+      ) : (
+        <div className="shrink-0 border-t border-white/[.08] p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-noche-700 text-xs font-semibold text-white">
+              {(modoAdmin ? user.email ?? "A" : perfil!.nombre).slice(0, 1).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium text-white">{modoAdmin ? user.email : perfil!.nombre}</div>
+              <div className="text-xs capitalize text-slate-400">{modoAdmin ? "Administrador general" : perfil!.rol}</div>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-col gap-1.5">
+            {(esAdmin || modoAdmin) && (
+              <button onClick={() => setMiClave(true)} className="flex items-center gap-2 text-xs text-slate-400 hover:text-white">
+                <KeyRound size={14} /> Cambiar mi contraseña
+              </button>
+            )}
+            <button onClick={salir} className="flex items-center gap-2 text-xs text-slate-400 hover:text-white">
+              <LogOut size={14} /> Cerrar sesión
+            </button>
+            <button onClick={alternarMenu} className="hidden items-center gap-2 text-xs text-slate-400 hover:text-white lg:flex">
+              <PanelLeftClose size={14} /> Achicar el menú (sólo íconos)
+            </button>
+          </div>
+        </div>
+      )}
     </nav>
   );
 
   return (
     <div className="flex min-h-screen">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 lg:block">{sidebar}</aside>
+      <aside className={`fixed inset-y-0 left-0 z-30 hidden lg:block ${compacto ? "w-[68px]" : "w-60"}`}>{sidebar(compacto)}</aside>
       {abierto && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-950/60" onClick={() => setAbierto(false)} />
-          <aside className="absolute inset-y-0 left-0 w-64">{sidebar}</aside>
+          <aside className="absolute inset-y-0 left-0 w-64 overflow-y-auto">{sidebar(false)}</aside>
           <button className="absolute right-4 top-4 text-white" onClick={() => setAbierto(false)}>
             <X />
           </button>
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-60">
+      <div className={`flex min-w-0 flex-1 flex-col ${compacto ? "lg:pl-[68px]" : "lg:pl-60"}`}>
         <header className="sticky top-0 z-30 flex items-center gap-3 bg-noche-950 px-4 py-3 text-white lg:hidden">
           <button onClick={() => setAbierto(true)} aria-label="Menú">
             <Menu />
