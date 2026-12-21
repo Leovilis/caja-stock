@@ -212,7 +212,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const sidebar = (c: boolean) => (
-    <nav className="flex h-full flex-col bg-noche-950 text-slate-300">
+    <nav
+      className={`flex h-full flex-col overflow-y-auto overflow-x-hidden bg-noche-950 text-slate-300 ${
+        c ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "[scrollbar-color:rgba(255,255,255,.15)_transparent] [scrollbar-width:thin]"
+      }`}
+    >
       <div className={c ? "flex shrink-0 flex-col items-center gap-3 px-2 pb-3 pt-4" : "flex shrink-0 items-center gap-3 px-5 pb-4 pt-5"}>
         <div
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-500 text-slate-900 shadow-[inset_0_-2px_0_rgba(122,83,0,.35)]"
@@ -254,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Link>
         ))}
-      <div className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-3 [scrollbar-width:thin] ${c ? "px-2" : "px-3"}`}>
+      <div className={`flex-1 pb-3 ${c ? "px-2" : "px-3"}`}>
         {grupos.map(({ grupo, items: its }, gi) => (
           <div key={grupo} className={c ? (gi ? "mt-2 border-t border-white/[.08] pt-2" : "mt-2") : "mt-3"}>
             {!c && <div className="px-3 pb-1 text-[11px] font-medium text-slate-500">{grupo}</div>}
