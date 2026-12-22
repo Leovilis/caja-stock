@@ -119,6 +119,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // nombres de los medios de cobro del comercio para tickets, reportes y caja
   useEffect(() => registrarMedios(mediosDe(config)), [config]);
 
+  // Última actividad (la ve el administrador general en Clientes): al abrir, cada 10 minutos y al volver a la pestaña
+  useEffect(() => {
+    if (!activo) return;
+    const marcar = () => {
+      if (document.visibilityState === "visible") supabase.rpc("marcar_actividad").then(() => undefined, () => undefined);
+    };
+    marcar();
+    const t = window.setInterval(marcar, 10 * 60 * 1000);
+    document.addEventListener("visibilitychange", marcar);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", marcar);
+    };
+  }, [activo]);
+
   const diasRestantes = diasLicencia(licencia);
   const value: AppState = {
     user,

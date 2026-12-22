@@ -53,8 +53,10 @@ create table if not exists perfiles (
   email        text not null,
   rol          text not null default 'vendedor' check (rol in ('admin','vendedor')),
   activo       boolean not null default false,
+  ultima_actividad timestamptz,                -- la marca la app (panel Clientes)
   creado       timestamptz not null default now()
 );
+alter table perfiles add column if not exists ultima_actividad timestamptz;
 
 create table if not exists config (
   comercio_id              uuid primary key,
@@ -713,7 +715,8 @@ end $$;
 drop function if exists admin_comercios();
 create or replace function admin_comercios() returns table (
   id uuid, nombre text, plan text, vence date, en_prueba boolean, activo boolean, contacto text, notas text, creado timestamptz,
-  usuarios bigint, dueno text, ventas_30d bigint, total_30d numeric, ultima_venta timestamptz, productos bigint
+  usuarios bigint, dueno text, ventas_30d bigint, total_30d numeric, ultima_venta timestamptz, productos bigint,
+  ultimo_ingreso timestamptz
 )
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -725,9 +728,35 @@ begin
          (select count(*) from ventas v where v.comercio_id = c.id and v.estado = 'completada' and v.fecha > now() - interval '30 days'),
          (select coalesce(sum(v.total), 0) from ventas v where v.comercio_id = c.id and v.estado = 'completada' and v.fecha > now() - interval '30 days'),
          (select max(v.fecha) from ventas v where v.comercio_id = c.id),
-         (select count(*) from productos pr where pr.comercio_id = c.id)
+         (select count(*) from productos pr where pr.comercio_id = c.id),
+         (select max(greatest(u.last_sign_in_at, p.ultima_actividad))
+            from perfiles p left join auth.users u on u.id = p.id
+           where p.comercio_id = c.id)
   from comercios c
   order by c.creado;
+end $$;
+
+-- Última actividad del usuario (la llama la app; guarda como mucho cada 5 minutos)
+create or replace function marcar_actividad() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update perfiles set ultima_actividad = now()
+   where id = auth.uid() and (ultima_actividad is null or ultima_actividad < now() - interval '5 minutes');
+end $$;
+
+-- Usuarios de un comercio con último ingreso y actividad (administrador general)
+drop function if exists admin_usuarios(uuid);
+create or replace function admin_usuarios(p_comercio uuid) returns table (
+  nombre text, email text, rol text, activo boolean, ultimo_login timestamptz, ultima_actividad timestamptz
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform _exigir_superadmin();
+  return query
+  select p.nombre, p.email, p.rol, p.activo, u.last_sign_in_at, p.ultima_actividad
+    from perfiles p left join auth.users u on u.id = p.id
+   where p.comercio_id = p_comercio
+   order by greatest(u.last_sign_in_at, p.ultima_actividad) desc nulls last, p.nombre;
 end $$;
 
 -- Crea el comercio e invita al dueño (admin). Devuelve {id, ya_existia}.
@@ -1616,10 +1645,10 @@ end $$;
 
 revoke all on function registrar_venta, anular_venta, crear_producto, eliminar_producto, registrar_vencimiento, resolver_vencimiento, mover_stock, aumentar_precios, actualizar_precios, importar_precios, importar_productos,
   registrar_pago_proveedor, anular_pago_proveedor, registrar_compra, datos_factura_compra, registrar_gasto, abrir_caja, movimiento_caja, cerrar_caja, invitar_usuario,
-  admin_comercios, admin_crear_comercio, admin_actualizar_comercio, admin_consulta_atendida, admin_invitar, cambiar_clave from public, anon;
+  admin_comercios, admin_crear_comercio, admin_actualizar_comercio, admin_consulta_atendida, admin_invitar, admin_usuarios, marcar_actividad, cambiar_clave from public, anon;
 grant execute on function registrar_venta, anular_venta, crear_producto, eliminar_producto, registrar_vencimiento, resolver_vencimiento, mover_stock, aumentar_precios, actualizar_precios, importar_precios, importar_productos,
   registrar_pago_proveedor, anular_pago_proveedor, registrar_compra, datos_factura_compra, registrar_gasto, abrir_caja, movimiento_caja, cerrar_caja, invitar_usuario,
-  admin_comercios, admin_crear_comercio, admin_actualizar_comercio, admin_consulta_atendida, admin_invitar, cambiar_clave,
+  admin_comercios, admin_crear_comercio, admin_actualizar_comercio, admin_consulta_atendida, admin_invitar, admin_usuarios, marcar_actividad, cambiar_clave,
   es_activo, es_admin, es_superadmin, mi_comercio, modulo_habilitado, licencia_activa to authenticated;
 grant execute on function sistema_inicializado to anon, authenticated;
 

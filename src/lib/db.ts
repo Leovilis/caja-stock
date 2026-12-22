@@ -2,7 +2,7 @@
 // (supabase/schema.sql) que corren atómicas en el servidor; acá sólo las invocamos.
 import { createClient } from "@supabase/supabase-js";
 import { rpc, supabase, errMsg, SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase";
-import type { ComercioAdmin, Plan } from "./types";
+import type { ComercioAdmin, Plan, UsuarioAdmin } from "./types";
 import type { Caja, Config, MedioPago, MovimientoCaja, Pago, Producto, Proveedor, TipoFacturaCompra, Venta } from "./types";
 import { round2 } from "./format";
 
@@ -52,6 +52,7 @@ export const adminActualizarComercio = (c: Pick<ComercioAdmin, "id" | "nombre" |
     p_notas: c.notas,
     p_en_prueba: c.en_prueba,
   });
+export const adminUsuarios = (comercio: string) => rpc<UsuarioAdmin[]>("admin_usuarios", { p_comercio: comercio });
 export const adminInvitar = (comercio: string, email: string, nombre: string) =>
   rpc<boolean>("admin_invitar", { p_comercio: comercio, p_email: email, p_nombre: nombre });
 

@@ -454,6 +454,18 @@ export interface ComercioAdmin {
   total_30d: number;
   ultima_venta: string | null;
   productos: number;
+  /** Último inicio de sesión o actividad de cualquier usuario del comercio */
+  ultimo_ingreso: string | null;
+}
+
+/** Usuario de un comercio visto desde el panel de clientes (función admin_usuarios) */
+export interface UsuarioAdmin {
+  nombre: string;
+  email: string;
+  rol: "admin" | "vendedor";
+  activo: boolean;
+  ultimo_login: string | null;
+  ultima_actividad: string | null;
 }
 
 export const moduloHabilitado = (l: Licencia, m: Modulo) => l.plan === "completo" || MODULOS_BASICO.includes(m);

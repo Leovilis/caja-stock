@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { Building2, CalendarPlus, KeyRound, Pencil, Plus, RefreshCw, UserPlus } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { adminActualizarComercio, adminComercios, adminCrearComercio, adminInvitar, crearCuenta } from "@/lib/db";
+import { adminActualizarComercio, adminComercios, adminCrearComercio, adminInvitar, adminUsuarios, crearCuenta } from "@/lib/db";
 import { errMsg } from "@/lib/supabase";
 import { fechaHora, isoDate, money, number } from "@/lib/format";
-import type { ComercioAdmin, Plan } from "@/lib/types";
+import type { ComercioAdmin, Plan, UsuarioAdmin } from "@/lib/types";
 import { Badge, Empty, Field, Loading, Modal, PageHeader, Stat } from "@/components/ui";
 import { CambiarClaveModal } from "@/components/CambiarClaveModal";
 import { ConsultasPanel } from "@/components/ConsultasPanel";
@@ -19,6 +19,23 @@ const sumarDias = (iso: string, dias: number) => {
   return isoDate(d);
 };
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
+/** "hace 5 min", "hace 3 h", "ayer 14:32", "12/12 18:05" */
+function haceCuanto(t: string | null): string {
+  if (!t) return "Nunca";
+  const d = new Date(t);
+  const min = Math.round((Date.now() - d.getTime()) / 60_000);
+  const hm = d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+  if (min < 2) return "Recién";
+  if (min < 60) return `Hace ${min} min`;
+  if (min < 12 * 60) return `Hace ${Math.round(min / 60)} h (${hm})`;
+  const dia = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const ayer = new Date(Date.now() - 86_400_000);
+  if (dia(d) === dia(new Date())) return `Hoy ${hm}`;
+  if (dia(d) === dia(ayer)) return `Ayer ${hm}`;
+  return `${d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", timeZone: "America/Argentina/Buenos_Aires" })} ${hm}`;
+}
+/** Más de 7 días sin entrar: conviene llamarlo */
+const inactivo = (t: string | null) => !t || Date.now() - new Date(t).getTime() > 7 * 86_400_000;
 const diasHasta = (iso: string) => Math.round((Date.parse(iso) - Date.parse(hoyAR())) / 86_400_000);
 
 /** Estado legible de un comercio */
@@ -131,6 +148,7 @@ export default function ClientesPage() {
                 <th>Estado</th>
                 <th className="text-right">Ventas 30 días</th>
                 <th>Última venta</th>
+                <th>Último ingreso</th>
                 <th className="text-right">Usuarios</th>
                 <th className="text-right">Productos</th>
                 <th></th>
@@ -164,6 +182,9 @@ export default function ClientesPage() {
                       <div className="text-xs text-slate-500">{number(c.ventas_30d)} tickets</div>
                     </td>
                     <td className="text-sm text-slate-600">{c.ultima_venta ? fechaHora(c.ultima_venta) : "—"}</td>
+                    <td className={`whitespace-nowrap text-sm ${inactivo(c.ultimo_ingreso) ? "text-amber-700" : "text-slate-600"}`} title="Último inicio de sesión o uso de la app de cualquier usuario del comercio">
+                      {haceCuanto(c.ultimo_ingreso)}
+                    </td>
                     <td className="text-right">{c.usuarios}</td>
                     <td className="text-right">{number(c.productos)}</td>
                     <td className="whitespace-nowrap text-right">
@@ -345,9 +366,12 @@ function EditarClienteModal({
   const [admin, setAdmin] = useState({ nombre: "", email: "", pass: "" });
   const [claveDueno, setClaveDueno] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [usuarios, setUsuarios] = useState<UsuarioAdmin[] | null>(null);
   useEffect(() => {
     setF(comercio);
     setAdmin({ nombre: "", email: "", pass: "" });
+    setUsuarios(null);
+    if (comercio) adminUsuarios(comercio.id).then(setUsuarios, () => setUsuarios([]));
   }, [comercio]);
   if (!f) return null;
 
@@ -420,6 +444,38 @@ function EditarClienteModal({
             </button>
           </div>
         )}
+        <div className="rounded-lg border border-slate-200">
+          <div className="border-b border-slate-200 px-3 py-2 text-sm font-semibold">Usuarios y último ingreso</div>
+          {usuarios === null ? (
+            <p className="px-3 py-3 text-sm text-slate-400">Cargando…</p>
+          ) : usuarios.length === 0 ? (
+            <p className="px-3 py-3 text-sm text-slate-400">Todavía no hay usuarios registrados.</p>
+          ) : (
+            <table className="table text-sm">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Inició sesión</th>
+                  <th>Usó la app</th>
+                </tr>
+              </thead>
+              <tbody>
+                {usuarios.map((u) => (
+                  <tr key={u.email} className={u.activo ? "" : "opacity-50"}>
+                    <td>
+                      <div className="font-medium">
+                        {u.nombre} <span className="text-xs font-normal text-slate-500">{u.rol === "admin" ? "Administrador" : "Vendedor"}{!u.activo && " · inactivo"}</span>
+                      </div>
+                      <div className="text-xs text-slate-500">{u.email}</div>
+                    </td>
+                    <td className="whitespace-nowrap">{haceCuanto(u.ultimo_login)}</td>
+                    <td className={`whitespace-nowrap ${u.ultima_actividad && inactivo(u.ultima_actividad) ? "text-amber-700" : ""}`}>{u.ultima_actividad ? haceCuanto(u.ultima_actividad) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
         <CambiarClaveModal email={claveDueno ? f.dueno : null} nombre={f.nombre} propia={false} onClose={() => setClaveDueno(false)} />
 
         <div className="rounded-lg border border-slate-200 p-3">
