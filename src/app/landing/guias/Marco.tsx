@@ -9,7 +9,8 @@ export function Marco({ children }: { children: ReactNode }) {
     <div className={`${display.variable} ${mono.variable} min-h-screen`} style={{ background: C.papel, color: C.tinta, fontFamily: "var(--f-display)" }}>
       <Analytics />
       <style>{`.mono { font-family: var(--f-mono), ui-monospace, monospace }`}</style>
-      <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5">
+      <div className="sticky top-0 z-50 border-b backdrop-blur" style={{ background: "rgba(246,241,231,.92)", borderColor: "rgba(22,19,15,.12)" }}>
+      <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
         <a href="/" className="flex items-baseline gap-1.5">
           <span className="text-2xl font-extrabold tracking-tight">mostrador</span>
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: C.naranja }} />
@@ -21,6 +22,7 @@ export function Marco({ children }: { children: ReactNode }) {
           </a>
         </nav>
       </header>
+      </div>
       {children}
       <footer className="mono mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-xs uppercase tracking-widest opacity-70">
         <span>mostrador · {MARCA.dominio}</span>

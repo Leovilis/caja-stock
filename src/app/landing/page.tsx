@@ -135,7 +135,7 @@ function CodigoBarras({ className = "" }: { className?: string }) {
 
 export default function Landing() {
   return (
-    <div className={`${display.variable} ${mono.variable} min-h-screen overflow-x-hidden`} style={{ background: C.papel, color: C.tinta, fontFamily: "var(--f-display)" }}>
+    <div className={`${display.variable} ${mono.variable} min-h-screen overflow-x-clip`} style={{ background: C.papel, color: C.tinta, fontFamily: "var(--f-display)" }}>
       <Analytics />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DATOS_ESTRUCTURADOS) }} />
       <style>{`
@@ -146,8 +146,9 @@ export default function Landing() {
         .puntos { flex: 1; border-bottom: 2px dotted currentColor; opacity: .35; margin: 0 .5rem .35rem }
       `}</style>
 
-      {/* Barra */}
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
+      {/* Barra (queda fija arriba al bajar) */}
+      <div className="sticky top-0 z-50 border-b backdrop-blur" style={{ background: "rgba(246,241,231,.92)", borderColor: "rgba(22,19,15,.12)" }}>
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
         <a href="#" className="flex items-baseline gap-1.5">
           <span className="text-2xl font-extrabold tracking-tight">mostrador</span>
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: C.naranja }} />
@@ -163,6 +164,7 @@ export default function Landing() {
           Ingresar
         </a>
       </header>
+      </div>
 
       {/* Hero */}
       <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-6 md:pt-12 lg:grid-cols-[1.25fr_1fr]">
@@ -257,7 +259,7 @@ export default function Landing() {
       </div>
 
       {/* Góndola de funciones (cenefas) */}
-      <section id="gondola" className="mx-auto max-w-6xl scroll-mt-10 px-5 py-20">
+      <section id="gondola" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
         <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
           <h2 className="max-w-xl text-4xl font-extrabold leading-none tracking-tight md:text-5xl">Todo lo que trae, a la vista como en la góndola.</h2>
           <p className="mono max-w-xs text-sm opacity-70">Precio de cada función: incluida. Así de simple.</p>
@@ -287,7 +289,7 @@ export default function Landing() {
       </section>
 
       {/* Un día en el mostrador */}
-      <section id="dia" className="scroll-mt-10" style={{ background: C.tinta, color: C.papel }}>
+      <section id="dia" className="scroll-mt-20" style={{ background: C.tinta, color: C.papel }}>
         <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-[1fr_1.4fr]">
           <div className="lg:sticky lg:top-10 lg:self-start">
             <p className="mono mb-4 text-xs font-bold uppercase tracking-widest" style={{ color: C.naranja }}>
@@ -312,7 +314,7 @@ export default function Landing() {
       </section>
 
       {/* Planes como tickets */}
-      <section id="planes" className="mx-auto max-w-5xl scroll-mt-10 px-5 py-20">
+      <section id="planes" className="mx-auto max-w-5xl scroll-mt-20 px-5 py-20">
         <h2 className="mb-3 text-center text-4xl font-extrabold tracking-tight md:text-5xl">Elegí tu ticket.</h2>
         <p className="mx-auto mb-12 max-w-md text-center opacity-70">Empezás con una prueba gratis. Si crecés, pasás al Pro sin perder nada.</p>
         <div className="grid items-start gap-10 md:grid-cols-2">
@@ -362,7 +364,7 @@ export default function Landing() {
       </section>
 
       {/* Preguntas */}
-      <section id="preguntas" className="mx-auto max-w-3xl scroll-mt-10 px-5 pb-20">
+      <section id="preguntas" className="mx-auto max-w-3xl scroll-mt-20 px-5 pb-20">
         <h2 className="mb-8 text-4xl font-extrabold tracking-tight md:text-5xl">Preguntas de mostrador.</h2>
         <div className="border-t-2" style={{ borderColor: C.tinta }}>
           {PREGUNTAS.map(({ p, r }) => (
@@ -379,9 +381,9 @@ export default function Landing() {
 
       {/* Cierre + formulario */}
       <section id="contacto" className="px-5 pb-10">
-        <span id="probar" className="block scroll-mt-6" aria-hidden />
-        <span id="plan-basico" className="block scroll-mt-6" aria-hidden />
-        <span id="plan-pro" className="block scroll-mt-6" aria-hidden />
+        <span id="probar" className="block scroll-mt-20" aria-hidden />
+        <span id="plan-basico" className="block scroll-mt-20" aria-hidden />
+        <span id="plan-pro" className="block scroll-mt-20" aria-hidden />
         <div className="mx-auto grid max-w-6xl items-center gap-10 rounded-[2rem] px-6 py-14 md:px-12 md:py-16 lg:grid-cols-[1fr_1.1fr]" style={{ background: C.naranja, color: C.tinta }}>
           <div className="text-center lg:text-left">
             <p className="mono text-xs font-bold uppercase tracking-widest">Cartel de la puerta</p>
