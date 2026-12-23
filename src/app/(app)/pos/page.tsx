@@ -14,6 +14,8 @@ import { useMpCuenta } from "@/hooks/useMpCuenta";
 import { QrMercadoPago } from "@/components/QrMercadoPago";
 import { BotonCamara, EscanerCamara, variantesCodigo, type Lectura } from "@/components/EscanerCamara";
 import { FacturarModal } from "@/components/FacturarModal";
+import { useConexion } from "@/hooks/useConexion";
+import { encolarVenta, esErrorDeRed, idbGet, idbSet, ventaProvisoria } from "@/lib/offline";
 
 interface CarritoItem extends ItemCarrito {
   codigo: string;
@@ -30,8 +32,30 @@ const norm = (s: string) =>
 const CARRITO_KEY = "pos-carrito-v2";
 
 export default function POSPage() {
-  const { caja, config, modulo } = useApp();
-  const { data: productos } = useQuery<Producto>(() => supabase.from("productos").select("*").eq("activo", true), ["productos"]);
+  const { caja, config, modulo, perfil } = useApp();
+  const comercioId = perfil?.comercio_id ?? "";
+  const { enLinea, pendientes } = useConexion(comercioId);
+  const { data: productosRed, error: errorProductos, cargando: cargandoProductos } = useQuery<Producto>(
+    () => supabase.from("productos").select("*").eq("activo", true),
+    ["productos"]
+  );
+  // Copia local de los productos para poder vender sin internet
+  const [copia, setCopia] = useState<Producto[] | null>(null);
+  useEffect(() => {
+    if (!comercioId || cargandoProductos) return;
+    if (!errorProductos) {
+      idbSet("productos-" + comercioId, productosRed);
+      setCopia(null);
+    } else idbGet<Producto[]>("productos-" + comercioId).then((c) => setCopia(c ?? []));
+  }, [productosRed, errorProductos, cargandoProductos, comercioId]);
+  const productos = useMemo(() => {
+    const base = copia ?? productosRed;
+    if (!pendientes.length) return base;
+    // descuenta del stock lo vendido sin conexión que todavía no se subió
+    const vendido = new Map<string, number>();
+    pendientes.forEach((v) => v.items.forEach((i) => i.producto_id && vendido.set(i.producto_id, (vendido.get(i.producto_id) ?? 0) + i.cantidad)));
+    return base.map((p) => (vendido.has(p.id) ? { ...p, stock: Number(p.stock) - (vendido.get(p.id) ?? 0) } : p));
+  }, [copia, productosRed, pendientes]);
 
   const [busqueda, setBusqueda] = useState("");
   const [carrito, setCarrito] = useState<CarritoItem[]>([]);
@@ -234,10 +258,52 @@ export default function POSPage() {
     foco();
   }
 
+  /** Sin internet: la venta queda guardada en la compu y se sube sola cuando vuelve la conexión */
+  async function guardarSinConexion(idLocal: string, pagos: Pago[], recibido: number, vuelto: number) {
+    if (!caja || !perfil) return false;
+    const cobrados = pagos.map((p) => {
+      const m = medios.find((x) => x.id === p.medio);
+      const monto = conRecargo(p.monto, m);
+      return { medio: p.medio, monto, recargo: round2(monto - p.monto), nombre: m?.nombre };
+    });
+    const recargo = round2(cobrados.reduce((a, c) => a + (c.recargo ?? 0), 0));
+    const pendiente = {
+      id_local: idLocal,
+      comercio_id: comercioId,
+      caja_id: caja.id,
+      fecha: new Date().toISOString(),
+      items: carrito.map((i) => ({ producto_id: i.producto_id, nombre: i.nombre, precio: i.precio, cantidad: i.cantidad })),
+      descuento,
+      pagos,
+      recibido,
+      vuelto,
+      total: round2(total + recargo),
+    };
+    await encolarVenta(pendiente);
+    const v = ventaProvisoria(pendiente, {
+      usuario_id: perfil.id,
+      usuario_nombre: perfil.nombre,
+      subtotal,
+      recargo,
+      pagosCobrados: cobrados,
+      costos: new Map(productos.map((p) => [p.id, Number(p.costo)])),
+    });
+    setUltimaVenta(v);
+    setUltimaFacturada(false);
+    setCobrando(false);
+    vaciar();
+    toast.success(`Sin conexión: venta guardada${vuelto ? ` · Vuelto ${money(vuelto)}` : ""}. Se sube sola cuando vuelva internet.`, { duration: 5000 });
+    if (config.imprimir_automatico) imprimirTicket(v, config);
+    return true;
+  }
+
   async function confirmarVenta(pagos: Pago[], recibido: number, vuelto: number): Promise<boolean> {
     if (!caja) return false;
+    const idLocal = crypto.randomUUID();
+    const conQR = pagos.some((p) => p.mp_order);
+    if (!enLinea && !conQR) return guardarSinConexion(idLocal, pagos, recibido, vuelto);
     try {
-      const v = await registrarVenta(carrito, descuento, pagos, recibido, vuelto);
+      const v = await registrarVenta(carrito, descuento, pagos, recibido, vuelto, idLocal);
       setUltimaVenta(v);
       setUltimaFacturada(false);
       setCobrando(false);
@@ -246,12 +312,14 @@ export default function POSPage() {
       if (config.imprimir_automatico) imprimirTicket(v, config);
       return true;
     } catch (e) {
+      // se cortó internet en el medio: se guarda para subirla después (el mismo id evita duplicarla)
+      if (esErrorDeRed(e) && !conQR) return guardarSinConexion(idLocal, pagos, recibido, vuelto);
       toast.error((e as Error).message);
       return false;
     }
   }
 
-  if (!caja) return <AbrirCajaInline />;
+  if (!caja) return <AbrirCajaInline enLinea={enLinea} />;
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:h-[calc(100vh-2rem)] lg:grid-cols-[minmax(0,1fr)_420px]">
@@ -342,9 +410,9 @@ export default function POSPage() {
               {ultimaVenta && (
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <button className="btn-ghost btn-sm" onClick={() => imprimirTicket(ultimaVenta, config)}>
-                    <Printer size={14} /> Reimprimir ticket #{ultimaVenta.numero}
+                    <Printer size={14} /> Reimprimir ticket {ultimaVenta.numero ? `#${ultimaVenta.numero}` : "(sin conexión)"}
                   </button>
-                  {modulo("facturacion") && facturacionConfigurada(config) && !ultimaFacturada && (
+                  {modulo("facturacion") && facturacionConfigurada(config) && !ultimaFacturada && ultimaVenta.numero > 0 && (
                     <button className="btn-primary btn-sm" onClick={() => setFacturando(ultimaVenta)}>
                       <FileCheck2 size={14} /> Facturar #{ultimaVenta.numero}
                     </button>
@@ -414,7 +482,7 @@ export default function POSPage() {
         costo={costoTicket}
         medios={medios}
         alias={config.alias_transferencia}
-        mp={mpCuenta}
+        mp={enLinea ? mpCuenta : null}
         onClose={() => { setCobrando(false); foco(); }}
         onConfirm={confirmarVenta}
       />
@@ -451,7 +519,7 @@ export default function POSPage() {
 
 /* ------------------------------------------------------------------ */
 
-function AbrirCajaInline() {
+function AbrirCajaInline({ enLinea }: { enLinea: boolean }) {
   const [monto, setMonto] = useState(0);
   const [enviando, setEnviando] = useState(false);
   return (
@@ -460,6 +528,7 @@ function AbrirCajaInline() {
         <Wallet className="mx-auto text-brand-600" size={40} />
         <h2 className="mt-3 text-xl font-bold">La caja está cerrada</h2>
         <p className="mt-1 text-sm text-slate-500">Abrí la caja con el efectivo inicial (cambio) para empezar a vender.</p>
+        {!enLinea && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Sin conexión: para abrir la caja hace falta internet. Una vez abierta, podés seguir vendiendo aunque se corte.</p>}
         <form
           className="mt-5 space-y-3 text-left"
           onSubmit={async (e) => {

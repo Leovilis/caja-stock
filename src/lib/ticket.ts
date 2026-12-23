@@ -56,7 +56,7 @@ export function imprimirTicket(v: Venta, cfg: Config) {
   const pagos = v.pagos.map((p) => `<tr><td>${escapeHtml(p.nombre ?? medioLabel(p.medio))}</td><td class="r">${money(p.monto)}</td></tr>`).join("");
   imprimirHTML(
     `${encabezado(cfg)}
-    <div>Ticket N° ${String(v.numero).padStart(8, "0")}</div>
+    <div>${v.numero ? `Ticket N° ${String(v.numero).padStart(8, "0")}` : "Ticket sin conexión (se numera al sincronizar)"}</div>
     <div>${fechaHora(v.fecha)}</div>
     <div>Atendió: ${escapeHtml(v.usuario_nombre)}</div>
     ${v.estado === "anulada" ? '<div class="c b">*** ANULADA ***</div>' : ""}

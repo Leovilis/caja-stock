@@ -32,6 +32,7 @@ import {
 import { useApp } from "@/context/AppContext";
 import { MARCA } from "@/lib/marca";
 import { Loading } from "./ui";
+import { AvisoConexion, RegistrarSW } from "./AvisoConexion";
 import { CambiarClaveModal } from "./CambiarClaveModal";
 import { useVencimientos } from "@/hooks/useVencimientos";
 import { useDeudasProveedores } from "@/hooks/useDeudasProveedores";
@@ -380,9 +381,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="font-semibold">{modoAdmin ? "Administración general" : config.nombre}</span>
         </header>
         {aviso}
+        {!modoAdmin && perfil?.comercio_id && <AvisoConexion comercioId={perfil.comercio_id} />}
         <main className={esPOS ? "flex-1 p-3 lg:p-4" : "flex-1 p-4 lg:p-8"}>{children}</main>
       </div>
       <CambiarClaveModal email={miClave ? user.email ?? null : null} propia onClose={() => setMiClave(false)} />
+      <RegistrarSW />
     </div>
   );
 }

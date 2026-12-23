@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase, errorConfig } from "@/lib/supabase";
+import { esErrorDeRed, guardarLocal, leerLocal } from "@/lib/offline";
 import type { Caja, Config, Licencia, Modulo, Perfil } from "@/lib/types";
 import { CONFIG_DEFAULT, LICENCIA_DEFAULT, diasLicencia, mediosDe, moduloHabilitado, registrarMedios } from "@/lib/types";
 
@@ -29,6 +30,18 @@ interface AppState {
 
 const Ctx = createContext<AppState | null>(null);
 
+/** Usuario de la última sesión guardada en el navegador (para seguir vendiendo si no hay internet) */
+function usuarioGuardado(): User | null {
+  try {
+    const k = Object.keys(localStorage).find((x) => x.startsWith("sb-") && x.endsWith("-auth-token"));
+    const s = k ? JSON.parse(localStorage.getItem(k) ?? "null") : null;
+    return (s?.user as User) ?? null;
+  } catch {
+    return null;
+  }
+}
+const sinRed = () => typeof navigator !== "undefined" && !navigator.onLine;
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
@@ -41,12 +54,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [recuperandoClave, setRecuperando] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
+    supabase.auth.getSession().then(({ data, error }) => {
+      // sin internet la sesión no se puede renovar: se sigue con el usuario guardado
+      const offline = !data.session && (sinRed() || (error && esErrorDeRed(error)));
+      setUser(data.session?.user ?? (offline ? usuarioGuardado() : null));
       setCargandoAuth(false);
     });
     const { data } = supabase.auth.onAuthStateChange((evento, session) => {
       if (evento === "PASSWORD_RECOVERY") setRecuperando(true);
+      if (!session && evento !== "SIGNED_OUT" && sinRed() && usuarioGuardado()) return;
       setUser(session?.user ?? null);
       if (!session) {
         // otro usuario puede entrar en la misma pestaña: no arrastrar datos del comercio anterior
@@ -61,12 +77,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const cargarPerfil = useCallback(async (uid: string) => {
-    const [{ data }, sa] = await Promise.all([
+    const [{ data, error }, sa] = await Promise.all([
       supabase.from("perfiles").select("*").eq("id", uid).maybeSingle(),
       supabase.rpc("es_superadmin"),
     ]);
-    setPerfil((data as Perfil) ?? null);
-    setEsSuperadmin(sa.data === true);
+    if (error && esErrorDeRed(error)) {
+      // sin internet: el último perfil conocido de este usuario
+      const g = leerLocal<{ perfil: Perfil | null; sa: boolean }>("perfil-" + uid);
+      setPerfil(g?.perfil ?? null);
+      setEsSuperadmin(!!g?.sa);
+    } else {
+      setPerfil((data as Perfil) ?? null);
+      setEsSuperadmin(sa.data === true);
+      guardarLocal("perfil-" + uid, { perfil: data ?? null, sa: sa.data === true });
+    }
     setCargandoPerfil(false);
   }, []);
 
@@ -76,11 +100,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!uid) return;
     setCargandoPerfil(true);
     cargarPerfil(uid);
+    const alVolver = () => cargarPerfil(uid);
+    window.addEventListener("online", alVolver);
     const ch = supabase
       .channel("perfil-" + uid)
       .on("postgres_changes", { event: "*", schema: "public", table: "perfiles", filter: `id=eq.${uid}` }, () => cargarPerfil(uid))
       .subscribe();
     return () => {
+      window.removeEventListener("online", alVolver);
       supabase.removeChannel(ch);
     };
   }, [uid, cargarPerfil]);
@@ -91,20 +118,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!activo || !comercioId) return;
     const cargarConfig = async () => {
-      const { data } = await supabase.from("config").select("*").eq("comercio_id", comercioId).maybeSingle();
-      if (data) setConfig({ ...CONFIG_DEFAULT, ...(data as Partial<Config>) });
+      const { data, error } = await supabase.from("config").select("*").eq("comercio_id", comercioId).maybeSingle();
+      const d = error && esErrorDeRed(error) ? leerLocal<Partial<Config>>("config-" + comercioId) : data;
+      if (d) setConfig({ ...CONFIG_DEFAULT, ...(d as Partial<Config>) });
+      if (data) guardarLocal("config-" + comercioId, data);
     };
     const cargarCaja = async () => {
-      const { data } = await supabase.from("cajas").select("*").eq("estado", "abierta").maybeSingle();
-      setCaja((data as Caja) ?? null);
+      const { data, error } = await supabase.from("cajas").select("*").eq("estado", "abierta").maybeSingle();
+      if (error && esErrorDeRed(error)) setCaja(leerLocal<Caja | null>("caja-" + comercioId) ?? null);
+      else {
+        setCaja((data as Caja) ?? null);
+        guardarLocal("caja-" + comercioId, data ?? null);
+      }
     };
     const cargarLicencia = async () => {
-      const { data } = await supabase.from("comercios").select("id, nombre, plan, vence, en_prueba, activo, contacto").eq("id", comercioId).maybeSingle();
-      if (data) setLicencia({ ...LICENCIA_DEFAULT, ...(data as Partial<Licencia>) });
+      const { data, error } = await supabase.from("comercios").select("id, nombre, plan, vence, en_prueba, activo, contacto").eq("id", comercioId).maybeSingle();
+      const d = error && esErrorDeRed(error) ? leerLocal<Partial<Licencia>>("licencia-" + comercioId) : data;
+      if (d) setLicencia({ ...LICENCIA_DEFAULT, ...(d as Partial<Licencia>) });
+      if (data) guardarLocal("licencia-" + comercioId, data);
     };
     cargarConfig();
     cargarCaja();
     cargarLicencia();
+    const alVolver = () => {
+      cargarConfig();
+      cargarCaja();
+      cargarLicencia();
+    };
+    window.addEventListener("online", alVolver);
     const ch = supabase
       .channel("global")
       .on("postgres_changes", { event: "*", schema: "public", table: "config" }, cargarConfig)
@@ -112,6 +153,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .on("postgres_changes", { event: "*", schema: "public", table: "comercios", filter: `id=eq.${comercioId}` }, cargarLicencia)
       .subscribe();
     return () => {
+      window.removeEventListener("online", alVolver);
       supabase.removeChannel(ch);
     };
   }, [activo, comercioId]);

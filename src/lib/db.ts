@@ -75,7 +75,7 @@ export interface ItemCarrito {
   precio: number;
 }
 
-export function registrarVenta(items: ItemCarrito[], descuento: number, pagos: Pago[], recibido: number, vuelto: number) {
+export function registrarVenta(items: ItemCarrito[], descuento: number, pagos: Pago[], recibido: number, vuelto: number, idLocal?: string) {
   return rpc<Venta>("registrar_venta", {
     p_items: items.map((i) =>
       i.producto_id ? { producto_id: i.producto_id, cantidad: i.cantidad } : { producto_id: null, nombre: i.nombre, precio: i.precio, cantidad: i.cantidad }
@@ -84,6 +84,7 @@ export function registrarVenta(items: ItemCarrito[], descuento: number, pagos: P
     p_pagos: pagos,
     p_recibido: recibido,
     p_vuelto: vuelto,
+    ...(idLocal ? { p_id_local: idLocal } : {}),
   });
 }
 

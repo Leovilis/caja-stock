@@ -12,6 +12,7 @@ import { imprimirCierreCaja } from "@/lib/ticket";
 import type { Caja, MovimientoCaja, Venta } from "@/lib/types";
 import { medioLabel } from "@/lib/types";
 import { Badge, Empty, Field, Modal, NumInput, PageHeader, Stat } from "@/components/ui";
+import { ventasPendientes } from "@/lib/offline";
 
 const DENOMINACIONES = [20000, 10000, 2000, 1000, 500, 200, 100, 50, 20, 10];
 
@@ -275,7 +276,7 @@ function MovimientoModal({ tipo, onClose }: { tipo: null | "ingreso" | "egreso";
 }
 
 function CierreModal({ open, onClose, caja, esperado }: { open: boolean; onClose: () => void; caja: Caja; esperado: number }) {
-  const { config } = useApp();
+  const { config, perfil } = useApp();
   const [conteo, setConteo] = useState<Record<number, number>>({});
   const [otros, setOtros] = useState(0);
   const [obs, setObs] = useState("");
@@ -285,6 +286,11 @@ function CierreModal({ open, onClose, caja, esperado }: { open: boolean; onClose
   const dif = round2(contado - esperado);
 
   async function cerrar() {
+    const pend = await ventasPendientes(perfil?.comercio_id);
+    if (pend.length) {
+      toast.error(`Hay ${pend.length} venta(s) sin conexión que todavía no se subieron. Esperá a que vuelva internet y se sincronicen para cerrar la caja.`, { duration: 6000 });
+      return;
+    }
     if (!confirm(`¿Cerrar la caja con ${money(contado)} contados (diferencia ${money(dif)})?`)) return;
     setEnviando(true);
     try {
