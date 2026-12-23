@@ -82,23 +82,27 @@ const CENEFAS = [
   { cod: "7790007", t: "Ganancia real", d: "Cada medio de cobro con su comisión. Los reportes muestran lo que te queda." },
   { cod: "7790008", t: "Proveedores al día", d: "Compras, facturas a pagar, pagos parciales y cuánto le debés a cada uno." },
   { cod: "7790009", t: "Factura ARCA", d: "Factura A, B o C con CAE, sin pagar por comprobante. Plan completo." },
+  { cod: "7790010", t: "Vende aunque se corte internet", d: "Seguís cobrando y sale el ticket. Cuando vuelve la conexión, las ventas se suben solas." },
+  { cod: "7790011", t: "Un usuario por empleado", d: "Cada uno entra con su clave y ve sólo lo que le habilitás. Sabés quién vendió qué." },
+  { cod: "7790012", t: "Desde cualquier lado", d: "Mirás las ventas y la caja del día desde el celular, aunque no estés en el local." },
 ];
 
 const DIA = [
   { h: "08:00", t: "Abrís la caja", d: "Contás el fondo y arrancás. Tus empleados entran con su usuario." },
   { h: "11:40", t: "Te pagan con QR", d: "La pantalla dice «Pago aprobado». Nada de capturas de pantalla." },
+  { h: "13:20", t: "Se corta internet", d: "Seguís vendiendo como si nada. Cuando vuelve la conexión, todo se sube solo." },
   { h: "15:15", t: "Llega el proveedor", d: "Cargás la compra: suma stock, actualiza costos y queda lo que le debés." },
   { h: "18:30", t: "Aviso de vencimiento", d: "Los yogures vencen el jueves. Los ponés adelante o hacés una promo." },
   { h: "22:00", t: "Cerrás y sabés cuánto ganaste", d: "Cierre de caja con conteo y el resultado del día, comisiones incluidas." },
 ];
 
-const BASICO = ["Punto de venta con lector", "Cobro con QR automático", "Caja, turnos y cierres", "Stock y vencimientos", "Precios masivos y cenefas", "Usuarios para empleados"];
+const BASICO = ["Punto de venta con lector", "Vende aunque se corte internet", "Cobro con QR automático", "Caja, turnos y cierres", "Stock y vencimientos", "Precios masivos y cenefas", "Usuarios para empleados"];
 const COMPLETO = ["Todo lo del Básico", "Factura electrónica ARCA", "Proveedores y cta. corriente", "Gastos del negocio", "Reportes y resultado del mes", "Libro de ventas y compras"];
 
 const PREGUNTAS = [
   { p: "¿Tengo que instalar algo?", r: "No. Entrás desde el navegador de la compu, la tablet o el celular, y la podés dejar en la pantalla de inicio como una app." },
-  { p: "¿Qué necesito?", r: "Un dispositivo con internet. Lector de códigos e impresora de tickets son opcionales: si ya los tenés, funcionan." },
-  { p: "¿Funciona sin internet?", r: "Necesita conexión para registrar las ventas. Así todo queda guardado al instante y lo ves desde donde estés." },
+  { p: "¿Qué necesito?", r: "Una compu, tablet o celular con internet (si se corta, podés seguir vendiendo). Lector de códigos e impresora de tickets son opcionales: si ya los tenés, funcionan." },
+  { p: "¿Funciona sin internet?", r: "Sí, para vender. Si se corta la conexión seguís cobrando en efectivo, débito o transferencia y sale el ticket; cuando vuelve, las ventas se suben solas con su hora. El QR de Mercado Pago, la factura ARCA y abrir o cerrar la caja necesitan conexión." },
   { p: "¿Cómo conecto Mercado Pago?", r: "Una sola vez, desde Configuración. Después cada cobro con QR sale por el monto exacto y se confirma solo." },
   { p: "¿Mis datos están seguros?", r: "Cada negocio ve sólo lo suyo y cada empleado sólo lo que le habilitás. Las claves de Mercado Pago y ARCA se guardan cifradas." },
   { p: "¿Puedo traer mis productos desde Excel?", r: "Sí. Importás la lista con precios y stock desde una planilla y la exportás cuando quieras." },
