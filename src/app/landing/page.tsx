@@ -81,7 +81,7 @@ const CENEFAS = [
   { cod: "7790006", t: "Cenefas impresas", d: "Imprimís las etiquetas de góndola con el precio nuevo. Como estas." },
   { cod: "7790007", t: "Ganancia real", d: "Cada medio de cobro con su comisión. Los reportes muestran lo que te queda." },
   { cod: "7790008", t: "Proveedores al día", d: "Compras, facturas a pagar, pagos parciales y cuánto le debés a cada uno." },
-  { cod: "7790009", t: "Factura ARCA", d: "Factura A, B o C con CAE, sin pagar por comprobante. Plan completo." },
+  { cod: "7790009", t: "Factura ARCA", d: "Factura A, B o C con CAE, sin pagar por comprobante. Plan Pro." },
   { cod: "7790010", t: "Vende aunque se corte internet", d: "Seguís cobrando y sale el ticket. Cuando vuelve la conexión, las ventas se suben solas." },
   { cod: "7790011", t: "Un usuario por empleado", d: "Cada uno entra con su clave y ve sólo lo que le habilitás. Sabés quién vendió qué." },
   { cod: "7790012", t: "Desde cualquier lado", d: "Mirás las ventas y la caja del día desde el celular, aunque no estés en el local." },
@@ -97,7 +97,7 @@ const DIA = [
 ];
 
 const BASICO = ["Punto de venta con lector", "Vende aunque se corte internet", "Cobro con QR automático", "Caja, turnos y cierres", "Stock y vencimientos", "Precios masivos y cenefas", "Usuarios para empleados"];
-const COMPLETO = ["Todo lo del Básico", "Factura electrónica ARCA", "Proveedores y cta. corriente", "Gastos del negocio", "Reportes y resultado del mes", "Libro de ventas y compras"];
+const PRO = ["Todo lo del Básico", "Factura electrónica ARCA", "Proveedores y cta. corriente", "Gastos del negocio", "Reportes y resultado del mes", "Libro de ventas y compras"];
 
 const PREGUNTAS = [
   { p: "¿Tengo que instalar algo?", r: "No. Entrás desde el navegador de la compu, la tablet o el celular, y la podés dejar en la pantalla de inicio como una app." },
@@ -314,11 +314,11 @@ export default function Landing() {
       {/* Planes como tickets */}
       <section id="planes" className="mx-auto max-w-5xl scroll-mt-10 px-5 py-20">
         <h2 className="mb-3 text-center text-4xl font-extrabold tracking-tight md:text-5xl">Elegí tu ticket.</h2>
-        <p className="mx-auto mb-12 max-w-md text-center opacity-70">Empezás con una prueba gratis. Si crecés, pasás al completo sin perder nada.</p>
+        <p className="mx-auto mb-12 max-w-md text-center opacity-70">Empezás con una prueba gratis. Si crecés, pasás al Pro sin perder nada.</p>
         <div className="grid items-start gap-10 md:grid-cols-2">
           {[
             { n: "Básico", s: "Para vender y controlar caja y stock", items: BASICO, dest: false },
-            { n: "Completo", s: "Todo el negocio, con factura electrónica", items: COMPLETO, dest: true },
+            { n: "Pro", s: "Todo el negocio, con factura electrónica", items: PRO, dest: true },
           ].map((p, i) => (
             <div key={p.n} className={`drop-shadow-[0_14px_24px_rgba(22,19,15,0.12)] ${i ? "md:rotate-1" : "md:-rotate-1"}`}>
               <Dientes arriba />
@@ -348,7 +348,7 @@ export default function Landing() {
                 </ul>
                 <div className="my-4 border-t-2 border-dashed border-black/20" />
                 <a
-                  href={p.n === "Básico" ? "#plan-basico" : "#plan-completo"}
+                  href={p.n === "Básico" ? "#plan-basico" : "#plan-pro"}
                   className="flex items-center justify-between rounded-full px-5 py-3 font-semibold"
                   style={p.dest ? { background: C.tinta, color: "#fff" } : { border: `2px solid ${C.tinta}` }}
                 >
@@ -381,7 +381,7 @@ export default function Landing() {
       <section id="contacto" className="px-5 pb-10">
         <span id="probar" className="block scroll-mt-6" aria-hidden />
         <span id="plan-basico" className="block scroll-mt-6" aria-hidden />
-        <span id="plan-completo" className="block scroll-mt-6" aria-hidden />
+        <span id="plan-pro" className="block scroll-mt-6" aria-hidden />
         <div className="mx-auto grid max-w-6xl items-center gap-10 rounded-[2rem] px-6 py-14 md:px-12 md:py-16 lg:grid-cols-[1fr_1.1fr]" style={{ background: C.naranja, color: C.tinta }}>
           <div className="text-center lg:text-left">
             <p className="mono text-xs font-bold uppercase tracking-widest">Cartel de la puerta</p>

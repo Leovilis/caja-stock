@@ -167,7 +167,7 @@ export default function ClientesPage() {
                       {c.notas && <div className="text-xs text-slate-400">{c.notas}</div>}
                     </td>
                     <td>
-                      <Badge tone={c.plan === "completo" ? "green" : "blue"}>{c.plan === "completo" ? "Completo" : "Básico"}</Badge>
+                      <Badge tone={c.plan === "completo" ? "green" : "blue"}>{c.plan === "completo" ? "Pro" : "Básico"}</Badge>
                       {c.en_prueba && (
                         <span className="ml-1">
                           <Badge tone="amber">Prueba</Badge>
@@ -328,7 +328,7 @@ function PlanVence({ plan, vence, onChange }: { plan: Plan; vence: string | null
       <Field label="Plan">
         <select className="input" value={plan} onChange={(e) => onChange(e.target.value as Plan, vence)}>
           <option value="basico">Básico (POS, caja, ventas, productos, stock)</option>
-          <option value="completo">Completo (todo, con facturación ARCA)</option>
+          <option value="completo">Pro (todo, con facturación ARCA)</option>
         </select>
       </Field>
       <Field label="Vence (último día de uso)">

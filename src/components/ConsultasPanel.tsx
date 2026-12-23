@@ -118,7 +118,7 @@ export function ConsultasPanel() {
                   )}
                 </div>
               </td>
-              <td>{c.plan && <Badge tone={c.plan === "Completo" ? "green" : c.plan === "Básico" ? "blue" : "slate"}>{c.plan}</Badge>}</td>
+              <td>{c.plan && <Badge tone={c.plan === "Pro" || c.plan === "Completo" ? "green" : c.plan === "Básico" ? "blue" : "slate"}>{c.plan}</Badge>}</td>
               <td className="max-w-xs whitespace-pre-wrap text-sm text-slate-600">{c.mensaje}</td>
               <td className="whitespace-nowrap text-right">
                 {c.atendida ? (

@@ -4,9 +4,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Check, MessageCircle } from "lucide-react";
 import { MARCA, linkWhatsApp } from "@/lib/marca";
 
-const PLANES = ["Prueba gratis", "Básico", "Completo", "No sé todavía"];
-/** cada botón de la página lleva a #probar, #plan-basico o #plan-completo y deja el plan elegido */
-const DESDE_HASH: Record<string, string> = { "#probar": "Prueba gratis", "#plan-basico": "Básico", "#plan-completo": "Completo" };
+const PLANES = ["Prueba gratis", "Básico", "Pro", "No sé todavía"];
+/** cada botón de la página lleva a #probar, #plan-basico o #plan-pro y deja el plan elegido */
+const DESDE_HASH: Record<string, string> = { "#probar": "Prueba gratis", "#plan-basico": "Básico", "#plan-pro": "Pro", "#plan-completo": "Pro" };
 
 export function FormConsulta() {
   const [f, setF] = useState({ nombre: "", negocio: "", telefono: "", email: "", plan: "Prueba gratis", mensaje: "", web: "" });

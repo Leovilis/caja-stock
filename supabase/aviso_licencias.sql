@@ -45,7 +45,7 @@ begin
   loop
     v_cant := v_cant + 1;
     v_lineas := v_lineas || '• ' || r.nombre
-      || ' (' || case when r.en_prueba then 'prueba' else 'abono' end || ', ' || case when r.plan = 'completo' then 'Completo' else 'Básico' end || '): '
+      || ' (' || case when r.en_prueba then 'prueba' else 'abono' end || ', ' || case when r.plan = 'completo' then 'Pro' else 'Básico' end || '): '
       || case when r.dias = -1 then 'VENCIÓ AYER, quedó en modo consulta'
               when r.dias = 0 then 'vence HOY'
               when r.dias = 1 then 'vence mañana'
